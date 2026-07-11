@@ -274,6 +274,7 @@ model Zone {
   plannedProgressCurve Json?
 
   project Project @relation(fields: [projectId], references: [id])
+  tasks   Task[]
 
   @@index([projectId])
   @@map("zones")
@@ -334,6 +335,7 @@ model Task {
   createdAt    DateTime     @default(now())
 
   project Project @relation(fields: [projectId], references: [id])
+  zone    Zone    @relation(fields: [zoneId], references: [id])
 
   @@index([projectId, status])
   @@index([assigneeId])

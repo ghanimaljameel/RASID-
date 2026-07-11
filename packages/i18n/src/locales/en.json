@@ -26,5 +26,30 @@
   },
   "health": {
     "ok": "System operational"
+  },
+  "login": {
+    "title": "Field sign-in",
+    "phone": "Phone number",
+    "pin": "PIN (6 digits)",
+    "submit": "Sign in",
+    "invalid": "Invalid phone number or PIN",
+    "failed": "Sign-in failed. Check your connection."
+  },
+  "home": {
+    "greeting": "Hello {{name}}",
+    "tasksToday": "You have {{count}} tasks today",
+    "open": "Open",
+    "completed": "Completed",
+    "complete": "Complete",
+    "completeTitle": "Confirm task completion",
+    "completeFailed": "Could not complete the task",
+    "tapDone": "Tap to complete",
+    "logout": "Log out",
+    "noTasks": "No tasks"
+  },
+  "status": {
+    "OPEN": "Open",
+    "DONE": "Done",
+    "VERIFIED": "Verified"
   }
 }

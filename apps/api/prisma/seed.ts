@@ -61,7 +61,11 @@ async function main() {
     },
   });
 
-  await prisma.user.upsert({
+  const orgAdmin = await prisma.user.findUnique({
+    where: { phone: "+9647700000002" },
+  });
+
+  const foreman = await prisma.user.upsert({
     where: { phone: "+9647701111111" },
     update: {},
     create: {
@@ -74,7 +78,82 @@ async function main() {
     },
   });
 
-  console.log("[seed:demo] orgs + login users ready (Raqib, Karbala Grand Development).");
+  // Demo project "Package 2" with zones 1/2/4/5 (spec §13).
+  const project = await prisma.project.upsert({
+    where: { id: "proj-p2" },
+    update: {},
+    create: {
+      id: "proj-p2",
+      orgId: karbala.id,
+      name: "Package 2",
+      nameAr: "الحزمة 2",
+      code: "KGD-P2",
+      location: "Karbala",
+      status: "ACTIVE",
+      currency: "IQD",
+    },
+  });
+
+  const zoneDefs = [
+    { id: "zone-1", name: "Zone 1", nameAr: "المنطقة 1", sortOrder: 1 },
+    { id: "zone-2", name: "Zone 2", nameAr: "المنطقة 2", sortOrder: 2 },
+    { id: "zone-4", name: "Zone 4", nameAr: "المنطقة 4", sortOrder: 4 },
+    { id: "zone-5", name: "Zone 5", nameAr: "المنطقة 5", sortOrder: 5 },
+  ];
+  for (const z of zoneDefs) {
+    await prisma.zone.upsert({
+      where: { id: z.id },
+      update: {},
+      create: { projectId: project.id, ...z },
+    });
+  }
+
+  await prisma.crewMember.upsert({
+    where: { id: "crew-1" },
+    update: {},
+    create: {
+      id: "crew-1",
+      projectId: project.id,
+      zoneId: "zone-4",
+      fullName: "Hassan Kadhim",
+      trade: "rebar",
+      badgeNo: "KGD-0142",
+    },
+  });
+
+  // Open tasks for أبو علي in Zone 4 so the field-app Home has work to show.
+  const createdById = orgAdmin?.id ?? foreman.id;
+  const taskDefs = [
+    {
+      id: "task-1",
+      title: "Fix rebar spacing in grid C",
+      titleAr: "تصحيح تباعد حديد التسليح في المحور C",
+    },
+    {
+      id: "task-2",
+      title: "Clear formwork debris, level 3",
+      titleAr: "إزالة مخلفات القوالب، الطابق 3",
+    },
+  ];
+  for (const t of taskDefs) {
+    await prisma.task.upsert({
+      where: { id: t.id },
+      update: {},
+      create: {
+        id: t.id,
+        projectId: project.id,
+        zoneId: "zone-4",
+        title: t.title,
+        titleAr: t.titleAr,
+        assigneeId: foreman.id,
+        createdById,
+      },
+    });
+  }
+
+  console.log(
+    "[seed:demo] ready: orgs, users, project Package 2 (zones 1/2/4/5), crew, tasks for أبو علي.",
+  );
 }
 
 main()

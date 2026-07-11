@@ -6,6 +6,10 @@ import { HealthModule } from "./health/health.module";
 import { AuthModule } from "./auth/auth.module";
 import { OrgsModule } from "./orgs/orgs.module";
 import { UsersModule } from "./users/users.module";
+import { ProjectsModule } from "./projects/projects.module";
+import { ZonesModule } from "./zones/zones.module";
+import { CrewModule } from "./crew/crew.module";
+import { TasksModule } from "./tasks/tasks.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 import { RequestContextInterceptor } from "./common/interceptors/request-context.interceptor";
@@ -18,6 +22,10 @@ import { RequestContextInterceptor } from "./common/interceptors/request-context
     HealthModule,
     OrgsModule,
     UsersModule,
+    ProjectsModule,
+    ZonesModule,
+    CrewModule,
+    TasksModule,
   ],
   providers: [
     // Order matters: authenticate (JwtAuthGuard) before authorizing (RolesGuard).

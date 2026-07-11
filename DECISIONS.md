@@ -70,3 +70,29 @@ interpretation, record it here, and continue.
 - **2026-07-11** — M1 — **User deletion is a soft delete** (`isActive=false`) to
   preserve audit/history integrity. Secrets (`pinHash`/`passwordHash`) are never
   returned by user endpoints (explicit safe `select`).
+
+## M2 — Project core
+
+- **2026-07-11** — M2 — **Child-resource authorization via the parent project.**
+  Zones/crew/tasks are authorized by loading their project and running
+  `assertTenantAccess` on its `orgId` (`ProjectsService.assertAccess`, exported
+  and reused). Cross-tenant access → 404, consistent with M1.
+- **2026-07-11** — M2 — **Added a real `Task.zone` relation** (+ `Zone.tasks`
+  back-ref), revising the M0 "zone refs stay scalar" default for tasks only:
+  the field-app Home and admin lists need zone names, so tasks `include` zone.
+  Other models keep scalar `zoneId` until a milestone needs the relation.
+- **2026-07-11** — M2 — **Task state machine** `OPEN → DONE → VERIFIED`.
+  `complete` allowed for the assignee or a task manager (ORG_ADMIN / PM / SE /
+  SUPER); `verify` restricted to task managers; illegal transitions → 400.
+- **2026-07-11** — M2 — **Route shapes.** Child collections are nested
+  (`/projects/:id/zones|crew|tasks`); item operations are flat
+  (`/zones/:id`, `/tasks/:id`, …). `/tasks/mine` powers the field-app Home and
+  is declared before `/tasks/:id` so it isn't captured as an id.
+- **2026-07-11** — M2 — **Field app navigation** is a simple auth-gated screen
+  switch (Login ↔ Home), no navigation library yet — keeps M2 dependencies
+  minimal; a navigator arrives when more screens land (M3+). Online-only per the
+  milestone; offline sync is M4.
+- **2026-07-11** — M2 — **Admin is a client-rendered SPA-style panel** (App
+  Router client components) calling the API with a bearer token from
+  `localStorage`. Server components / SSR data fetching can come later; this
+  keeps auth and CRUD simple for the internal tool.
