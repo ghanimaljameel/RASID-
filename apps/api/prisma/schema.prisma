@@ -1,0 +1,746 @@
+// RASID Prisma schema — RASID_BUILD_SPEC.md §5.
+// Single source of truth for the data model. Structural containment
+// (Org→Project→Zone→children) uses real relations; actor/user-reference
+// fields (createdById, approvedById, raisedById, …) are scalar IDs — see
+// DECISIONS.md (M0). Every project-scoped table carries orgId + projectId
+// for multi-tenant isolation (§4).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Role {
+  SUPER_ADMIN
+  ORG_ADMIN
+  OWNER_VIEWER
+  PROJECT_MANAGER
+  SITE_ENGINEER
+  HSE_OFFICER
+  FOREMAN
+}
+
+enum Locale {
+  ar
+  en
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+}
+
+enum AttendanceSource {
+  MANUAL
+  GATE
+  SENSOR
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  URGENT
+}
+
+enum TaskStatus {
+  OPEN
+  DONE
+  VERIFIED
+}
+
+enum DailyLogStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  RETURNED
+}
+
+enum VoiceNoteOwnerType {
+  DAILY_LOG
+  OBSERVATION
+  TASK
+}
+
+enum SttStatus {
+  PENDING
+  DONE
+  FAILED
+}
+
+enum PermitType {
+  HOT_WORK
+  LIFTING
+  CONFINED_SPACE
+  EXCAVATION
+  WORK_AT_HEIGHT
+}
+
+enum PermitStatus {
+  REQUESTED
+  APPROVED
+  ACTIVE
+  HELD
+  CLOSED
+  REJECTED
+}
+
+enum ObservationType {
+  UNSAFE_CONDITION
+  UNSAFE_ACT
+  NEAR_MISS
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ObservationStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+enum IncidentType {
+  FIRST_AID
+  RECORDABLE
+  LTI
+  SOS
+}
+
+enum IncidentStatus {
+  OPEN
+  INVESTIGATING
+  CLOSED
+}
+
+enum SosStatus {
+  ACTIVE
+  RESPONDING
+  RESOLVED
+}
+
+enum InspectionStatus {
+  SCHEDULED
+  PASSED
+  FAILED
+}
+
+enum NcrStatus {
+  OPEN
+  CLOSED
+}
+
+enum ProgressMethod {
+  MANUAL
+  CV
+}
+
+enum DocumentCategory {
+  DRAWING
+  RFI
+  CORRESPONDENCE
+  METHOD_STATEMENT
+  CONTRACT
+  REPORT
+  OTHER
+}
+
+enum DocumentStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  SUPERSEDED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RfiStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+enum WearableEventType {
+  HEARTBEAT
+  SOS
+  ZONE_ENTER
+  ZONE_EXIT
+}
+
+// ---------------------------------------------------------------------------
+// Tenancy roots
+// ---------------------------------------------------------------------------
+
+model Org {
+  id        String   @id @default(uuid())
+  name      String
+  nameAr    String
+  logoUrl   String?
+  createdAt DateTime @default(now())
+
+  users    User[]
+  projects Project[]
+  files    File[]
+
+  @@map("orgs")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  orgId        String
+  role         Role
+  fullName     String
+  fullNameAr   String
+  phone        String   @unique
+  email        String?  @unique
+  pinHash      String?
+  passwordHash String?
+  locale       Locale   @default(ar)
+  fcmToken     String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  org           Org            @relation(fields: [orgId], references: [id])
+  notifications Notification[]
+  syncCursors   SyncCursor[]
+
+  @@index([orgId])
+  @@map("users")
+}
+
+model Project {
+  id                   String        @id @default(uuid())
+  orgId                String
+  name                 String
+  nameAr               String
+  code                 String
+  location             String?
+  lat                  Float?
+  lng                  Float?
+  startDate            DateTime?
+  plannedEndDate       DateTime?
+  status               ProjectStatus @default(PLANNING)
+  currency             String        @default("IQD")
+  workingHoursPerShift Int           @default(8)
+  createdAt            DateTime      @default(now())
+
+  org           Org             @relation(fields: [orgId], references: [id])
+  zones         Zone[]
+  crew          CrewMember[]
+  attendance    Attendance[]
+  tasks         Task[]
+  dailyLogs     DailyLog[]
+  permits       Permit[]
+  observations  Observation[]
+  incidents     Incident[]
+  sosAlerts     SosAlert[]
+  inspections   Inspection[]
+  ncrs          Ncr[]
+  progress      ProgressEntry[]
+  documents     Document[]
+  rfis          Rfi[]
+  reportRuns    ReportRun[]
+  wearableEvents WearableEvent[]
+
+  @@unique([orgId, code])
+  @@index([orgId])
+  @@map("projects")
+}
+
+model Zone {
+  id                   String  @id @default(uuid())
+  projectId            String
+  name                 String
+  nameAr               String
+  description          String?
+  sortOrder            Int     @default(0)
+  plannedProgressCurve Json?
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@index([projectId])
+  @@map("zones")
+}
+
+// ---------------------------------------------------------------------------
+// Workforce
+// ---------------------------------------------------------------------------
+
+model CrewMember {
+  id        String  @id @default(uuid())
+  projectId String
+  zoneId    String?
+  fullName  String
+  trade     String
+  badgeNo   String?
+  dailyRate Decimal? @db.Decimal(12, 2)
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@index([projectId])
+  @@map("crew_members")
+}
+
+model Attendance {
+  id            String           @id @default(uuid())
+  projectId     String
+  zoneId        String
+  date          DateTime         @db.Date
+  foremanId     String
+  headcount     Int
+  crewMemberIds Json?
+  source        AttendanceSource @default(MANUAL)
+  note          String?
+  createdAt     DateTime         @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, date])
+  @@index([projectId, zoneId, date])
+  @@map("attendance")
+}
+
+model Task {
+  id           String       @id @default(uuid())
+  projectId    String
+  zoneId       String
+  title        String
+  titleAr      String
+  description  String?
+  priority     TaskPriority @default(NORMAL)
+  status       TaskStatus   @default(OPEN)
+  assigneeId   String
+  dueAt        DateTime?
+  createdById  String
+  completedAt  DateTime?
+  verifiedById String?
+  createdAt    DateTime     @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, status])
+  @@index([assigneeId])
+  @@map("tasks")
+}
+
+// ---------------------------------------------------------------------------
+// Daily logs
+// ---------------------------------------------------------------------------
+
+model DailyLog {
+  id            String         @id @default(uuid())
+  projectId     String
+  zoneId        String
+  foremanId     String
+  date          DateTime       @db.Date
+  headcount     Int
+  workDone      String?
+  workDoneAr    String?
+  weather       Json?
+  status        DailyLogStatus @default(DRAFT)
+  approvedById  String?
+  createdAt     DateTime       @default(now())
+
+  project Project        @relation(fields: [projectId], references: [id])
+  photos  DailyLogPhoto[]
+
+  @@index([projectId, date])
+  @@index([foremanId, date])
+  @@map("daily_logs")
+}
+
+model DailyLogPhoto {
+  id         String   @id @default(uuid())
+  dailyLogId String
+  fileId     String
+  caption    String?
+  takenAt    DateTime
+  lat        Float?
+  lng        Float?
+
+  dailyLog DailyLog @relation(fields: [dailyLogId], references: [id])
+
+  @@index([dailyLogId])
+  @@map("daily_log_photos")
+}
+
+model VoiceNote {
+  id             String             @id @default(uuid())
+  ownerType      VoiceNoteOwnerType
+  ownerId        String
+  fileId         String
+  durationSec    Int
+  transcript     String?
+  transcriptLang String?
+  sttStatus      SttStatus          @default(PENDING)
+  createdAt      DateTime           @default(now())
+
+  @@index([ownerType, ownerId])
+  @@map("voice_notes")
+}
+
+// ---------------------------------------------------------------------------
+// Permits & safety
+// ---------------------------------------------------------------------------
+
+model Permit {
+  id              String       @id @default(uuid())
+  projectId       String
+  zoneId          String
+  number          String
+  type            PermitType
+  description     String
+  requestedById   String
+  status          PermitStatus @default(REQUESTED)
+  validFrom       DateTime?
+  validTo         DateTime?
+  conditions      Json?
+  fireWatchUserId String?
+  approvedById    String?
+  closedById      String?
+  createdAt       DateTime     @default(now())
+
+  project  Project       @relation(fields: [projectId], references: [id])
+  timeline PermitEvent[]
+
+  @@unique([projectId, number])
+  @@index([projectId, status])
+  @@map("permits")
+}
+
+model PermitEvent {
+  id       String   @id @default(uuid())
+  permitId String
+  actorId  String
+  action   String
+  note     String?
+  at       DateTime @default(now())
+
+  permit Permit @relation(fields: [permitId], references: [id])
+
+  @@index([permitId])
+  @@map("permit_events")
+}
+
+model Observation {
+  id           String            @id @default(uuid())
+  projectId    String
+  zoneId       String
+  number       String
+  type         ObservationType
+  severity     Severity
+  description  String?
+  photos       Json?
+  voiceNoteId  String?
+  raisedById   String
+  status       ObservationStatus @default(OPEN)
+  assignedToId String?
+  dueAt        DateTime?
+  closedAt     DateTime?
+  createdAt    DateTime          @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@unique([projectId, number])
+  @@index([projectId, status])
+  @@map("observations")
+}
+
+model Incident {
+  id              String         @id @default(uuid())
+  projectId       String
+  zoneId          String?
+  type            IncidentType
+  description     String
+  occurredAt      DateTime
+  responseSeconds Int?
+  reportedById    String
+  status          IncidentStatus @default(OPEN)
+  investigation   Json?
+  createdAt       DateTime       @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@index([projectId])
+  @@map("incidents")
+}
+
+model SosAlert {
+  id            String    @id @default(uuid())
+  projectId     String
+  zoneId        String?
+  raisedById    String
+  raisedAt      DateTime  @default(now())
+  lat           Float?
+  lng           Float?
+  status        SosStatus @default(ACTIVE)
+  resolvedAt    DateTime?
+  respondedById String?
+  note          String?
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, status])
+  @@map("sos_alerts")
+}
+
+// ---------------------------------------------------------------------------
+// Quality
+// ---------------------------------------------------------------------------
+
+model Inspection {
+  id           String           @id @default(uuid())
+  projectId    String
+  zoneId       String
+  number       String
+  title        String
+  itpRef       String?
+  scheduledFor DateTime
+  status       InspectionStatus @default(SCHEDULED)
+  inspectorId  String
+  result       Json?
+  createdAt    DateTime         @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+  ncr     Ncr?
+
+  @@unique([projectId, number])
+  @@index([projectId, status])
+  @@map("inspections")
+}
+
+model Ncr {
+  id           String    @id @default(uuid())
+  projectId    String
+  zoneId       String
+  number       String
+  inspectionId String?   @unique
+  description  String
+  severity     Severity
+  status       NcrStatus @default(OPEN)
+  raisedById   String
+  closedById   String?
+  closedAt     DateTime?
+  createdAt    DateTime  @default(now())
+
+  project    Project     @relation(fields: [projectId], references: [id])
+  inspection Inspection? @relation(fields: [inspectionId], references: [id])
+
+  @@unique([projectId, number])
+  @@index([projectId, status])
+  @@map("ncrs")
+}
+
+// ---------------------------------------------------------------------------
+// Progress & earned value
+// ---------------------------------------------------------------------------
+
+model ProgressEntry {
+  id              String         @id @default(uuid())
+  projectId       String
+  zoneId          String
+  date            DateTime       @db.Date
+  plannedPct      Float
+  verifiedPct     Float
+  method          ProgressMethod @default(MANUAL)
+  enteredById     String
+  evidencePhotoIds Json?
+  note            String?
+  createdAt       DateTime       @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, zoneId, date])
+  @@map("progress_entries")
+}
+
+// ---------------------------------------------------------------------------
+// Documents & RFIs
+// ---------------------------------------------------------------------------
+
+model Document {
+  id               String           @id @default(uuid())
+  projectId        String
+  folderId         String?
+  number           String?
+  title            String
+  category         DocumentCategory @default(OTHER)
+  currentVersionId String?
+  status           DocumentStatus   @default(DRAFT)
+  createdById      String
+  createdAt        DateTime         @default(now())
+
+  project      Project           @relation(fields: [projectId], references: [id])
+  versions     DocumentVersion[]
+  approvalFlow ApprovalFlow?
+
+  @@index([projectId])
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id           String   @id @default(uuid())
+  documentId   String
+  versionNo    Int
+  fileId       String
+  uploadedById String
+  uploadedAt   DateTime @default(now())
+  note         String?
+
+  document Document @relation(fields: [documentId], references: [id])
+
+  @@unique([documentId, versionNo])
+  @@index([documentId])
+  @@map("document_versions")
+}
+
+model ApprovalFlow {
+  id          String         @id @default(uuid())
+  documentId  String         @unique
+  steps       Json
+  currentStep Int            @default(0)
+  status      ApprovalStatus @default(PENDING)
+  events      Json?
+
+  document Document @relation(fields: [documentId], references: [id])
+
+  @@map("approval_flows")
+}
+
+model Rfi {
+  id            String    @id @default(uuid())
+  projectId     String
+  number        String
+  question      String
+  raisedById    String
+  assignedToOrg String?
+  dueAt         DateTime?
+  answeredAt    DateTime?
+  answer        String?
+  status        RfiStatus @default(OPEN)
+  createdAt     DateTime  @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@unique([projectId, number])
+  @@index([projectId, status])
+  @@map("rfis")
+}
+
+// ---------------------------------------------------------------------------
+// Files, notifications, audit, reports, sync, ingestion
+// ---------------------------------------------------------------------------
+
+model File {
+  id           String   @id @default(uuid())
+  orgId        String
+  key          String
+  mime         String
+  sizeBytes    Int
+  sha256       String?
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  org Org @relation(fields: [orgId], references: [id])
+
+  @@index([orgId])
+  @@map("files")
+}
+
+model Notification {
+  id       String    @id @default(uuid())
+  userId   String
+  type     String
+  title    String
+  titleAr  String
+  body     String
+  bodyAr   String
+  data     Json?
+  readAt   DateTime?
+  sentPush Boolean   @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  orgId     String
+  projectId String?
+  actorId   String
+  action    String
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  at        DateTime @default(now())
+
+  @@index([orgId, at])
+  @@index([entity, entityId])
+  @@map("audit_logs")
+}
+
+model ReportRun {
+  id            String   @id @default(uuid())
+  projectId     String
+  period        String
+  generatedById String
+  docxFileId    String?
+  pdfFileId     String?
+  stats         Json?
+  createdAt     DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, period])
+  @@map("report_runs")
+}
+
+model SyncCursor {
+  id           String   @id @default(uuid())
+  userId       String
+  deviceId     String
+  lastPulledAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, deviceId])
+  @@map("sync_cursors")
+}
+
+model WearableEvent {
+  id        String            @id @default(uuid())
+  projectId String
+  deviceId  String
+  ts        DateTime
+  zoneHint  String?
+  lat       Float?
+  lng       Float?
+  event     WearableEventType
+  raw       Json?
+  createdAt DateTime          @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@index([projectId, ts])
+  @@map("wearable_events")
+}

@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "RASID Field",
+    "slug": "rasid-field",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "scheme": "rasid",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "assetBundlePatterns": ["**/*"],
+    "android": {
+      "package": "iq.raqib.rasid.field"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "iq.raqib.rasid.field"
+    },
+    "extra": {
+      "apiUrl": "http://localhost:3001/api/v1"
+    }
+  }
+}

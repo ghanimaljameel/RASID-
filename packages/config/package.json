@@ -1,0 +1,20 @@
+{
+  "name": "@rasid/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./eslint": "./eslint.config.mjs",
+    "./tailwind": "./tailwind.preset.cjs"
+  },
+  "files": [
+    "tsconfig.base.json",
+    "eslint.config.mjs",
+    "tailwind.preset.cjs"
+  ],
+  "dependencies": {
+    "@eslint/js": "^9.15.0",
+    "typescript-eslint": "^8.15.0"
+  }
+}

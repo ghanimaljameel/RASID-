@@ -1,0 +1,30 @@
+{
+  "app": {
+    "name": "RASID",
+    "tagline": "Construction site monitoring, safety & project intelligence"
+  },
+  "common": {
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "retry": "Retry",
+    "online": "Online",
+    "offline": "Offline",
+    "synced": "Synced",
+    "queued": "Queued"
+  },
+  "nav": {
+    "home": "Home",
+    "dailyLog": "Daily Log",
+    "permits": "Permits",
+    "safety": "Safety",
+    "overview": "Overview",
+    "progress": "Progress",
+    "documents": "Documents",
+    "reports": "Reports"
+  },
+  "health": {
+    "ok": "System operational"
+  }
+}

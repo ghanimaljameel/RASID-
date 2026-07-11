@@ -1,0 +1,98 @@
+# RASID local stack — RASID_BUILD_SPEC.md §2/§11 (M0).
+# Infra services (postgres/minio/redis) + app services (api/owner/admin).
+# The Expo `field` app runs via the Expo dev server, not Compose.
+name: rasid
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rasid
+      POSTGRES_PASSWORD: rasid
+      POSTGRES_DB: rasid
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rasid -d rasid"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: rasid
+      MINIO_ROOT_PASSWORD: rasidsecret
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - ./data/minio:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://rasid:rasid@postgres:5432/rasid?schema=public
+      API_PORT: 3001
+      NODE_ENV: production
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: rasid
+      S3_SECRET_KEY: rasidsecret
+      S3_BUCKET: rasid
+      REDIS_URL: redis://redis:6379
+      JWT_ACCESS_SECRET: change-me-access
+      JWT_REFRESH_SECRET: change-me-refresh
+      TZ: Asia/Baghdad
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  owner:
+    build:
+      context: ..
+      dockerfile: apps/owner/Dockerfile
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001/api/v1
+      TZ: Asia/Baghdad
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+  admin:
+    build:
+      context: ..
+      dockerfile: apps/admin/Dockerfile
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001/api/v1
+      TZ: Asia/Baghdad
+    ports:
+      - "3002:3002"
+    depends_on:
+      - api
