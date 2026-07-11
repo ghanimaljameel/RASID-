@@ -41,3 +41,32 @@ interpretation, record it here, and continue.
   brings up `postgres`, `minio`, `redis` (infra) plus `api`, `owner`, `admin`
   (app services). The Expo `field` app is run via the Expo dev server / device,
   not Compose, since it targets mobile.
+- **2026-07-11** — M0 — **Prisma initial-connect is non-fatal.** The API logs a
+  warning and boots even if the DB is briefly unreachable; `/health` reports
+  `db: down`. Avoids crash-loops; queries reconnect lazily.
+
+## M1 — Auth & tenancy
+
+- **2026-07-11** — M1 — **Password/PIN hashing uses `bcryptjs`** (pure JS) rather
+  than native `bcrypt`, to avoid native-build friction in CI/containers. Same
+  bcrypt algorithm and hash format; spec §2's intent ("bcrypt") is preserved.
+- **2026-07-11** — M1 — **Refresh-token invalidation via `User.tokenVersion`.**
+  Access + refresh are stateless JWTs (separate secrets). Refresh tokens embed
+  `tv`; logout and PIN-reset increment `tokenVersion`, so outstanding refresh
+  tokens stop validating. Simpler than a server-side token store for Phase 1.
+- **2026-07-11** — M1 — **Audit via Prisma client extension, not `$use`.** Prisma
+  6 removed middleware (`$use`); `PrismaService.db` is a `$extends` client that
+  writes an `AuditLog` row after each mutation. Actor/org come from an
+  AsyncLocalStorage request context seeded by `RequestContextInterceptor`.
+  Audit rows are written through the *base* client so they are never
+  self-audited and cannot recurse. Application code uses `prisma.db.*`.
+- **2026-07-11** — M1 — **Audit scope in M1.** `before`-images are not captured
+  yet (`after` holds the result for single-record ops); `*Many` ops record
+  `entityId="(many)"`. Unattributed mutations (seeds/system jobs, no request
+  context) are not audited. Richer capture can follow when needed.
+- **2026-07-11** — M1 — **Cross-tenant reads return 404, not 403** (`assertTenantAccess`)
+  so resource existence is never leaked across orgs. SUPER_ADMIN bypasses all
+  tenant + role checks (Raqib staff, §4).
+- **2026-07-11** — M1 — **User deletion is a soft delete** (`isActive=false`) to
+  preserve audit/history integrity. Secrets (`pinHash`/`passwordHash`) are never
+  returned by user endpoints (explicit safe `select`).

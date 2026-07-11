@@ -214,6 +214,7 @@ model User {
   locale       Locale   @default(ar)
   fcmToken     String?
   isActive     Boolean  @default(true)
+  tokenVersion Int      @default(0) // bumped on logout to invalidate refresh tokens
   createdAt    DateTime @default(now())
 
   org           Org            @relation(fields: [orgId], references: [id])
