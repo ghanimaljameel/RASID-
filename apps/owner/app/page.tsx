@@ -1,27 +1,63 @@
-import { StatCard } from "@rasid/ui";
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { api, clearToken, type Project } from "../lib/api";
+import { useRequireAuth } from "../lib/useRequireAuth";
 import { dictionaries } from "@rasid/i18n";
 
 const t = dictionaries.ar;
 
 export default function OverviewPage() {
+  const ready = useRequireAuth();
+  const router = useRouter();
+  const [projects, setProjects] = useState<Project[]>([]);
+
+  useEffect(() => {
+    if (ready) api.projects().then(setProjects).catch(() => undefined);
+  }, [ready]);
+
+  if (!ready) return null;
+
   return (
-    <main className="mx-auto max-w-5xl p-6">
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold text-navy">{t.app.name}</h1>
-        <p className="text-sm text-navy/60">{t.app.tagline}</p>
+    <main className="mx-auto max-w-4xl p-6">
+      <header className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-navy">{t.app.name}</h1>
+          <p className="text-sm text-navy/60">{t.app.tagline}</p>
+        </div>
+        <button
+          onClick={() => {
+            clearToken();
+            router.replace("/login");
+          }}
+          className="text-sm text-gold"
+        >
+          خروج
+        </button>
       </header>
 
-      <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatCard label={t.nav.overview} value="—" hint="M0" />
-        <StatCard label={t.nav.progress} value="—" hint="M0" />
-        <StatCard label={t.nav.safety} value="—" hint="M0" />
-        <StatCard label={t.nav.reports} value="—" hint="M0" />
-      </section>
-
-      <p className="mt-8 text-xs text-navy/50">
-        RASID Owner — skeleton (M0). Live KPIs, earned-value and safety feed
-        arrive in later milestones.
-      </p>
+      <h2 className="mb-3 text-sm font-semibold text-navy">المشاريع</h2>
+      <ul className="space-y-2">
+        {projects.map((p) => (
+          <li key={p.id}>
+            <Link
+              href={`/projects/${p.id}/logs`}
+              className="flex items-center justify-between rounded-card bg-white p-4 shadow-sm hover:bg-white/70"
+            >
+              <div>
+                <div className="font-semibold text-navy">{p.nameAr}</div>
+                <div className="text-xs text-navy/50">{p.code}</div>
+              </div>
+              <span className="text-sm text-gold">التقارير اليومية ←</span>
+            </Link>
+          </li>
+        ))}
+        {projects.length === 0 ? (
+          <li className="text-sm text-navy/50">لا توجد مشاريع.</li>
+        ) : null}
+      </ul>
     </main>
   );
 }

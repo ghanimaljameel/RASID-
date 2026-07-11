@@ -358,6 +358,8 @@ model DailyLog {
   weather       Json?
   status        DailyLogStatus @default(DRAFT)
   approvedById  String?
+  returnReason  String?
+  submittedAt   DateTime?
   createdAt     DateTime       @default(now())
 
   project Project        @relation(fields: [projectId], references: [id])

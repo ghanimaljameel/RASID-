@@ -50,6 +50,27 @@
   "status": {
     "OPEN": "Open",
     "DONE": "Done",
-    "VERIFIED": "Verified"
+    "VERIFIED": "Verified",
+    "DRAFT": "Draft",
+    "SUBMITTED": "Submitted",
+    "APPROVED": "Approved",
+    "RETURNED": "Returned"
+  },
+  "dailyLog": {
+    "title": "Daily Log",
+    "project": "Project",
+    "zone": "Zone",
+    "headcount": "Headcount",
+    "workDone": "Work done",
+    "workDonePlaceholder": "Describe today's work…",
+    "addPhoto": "Add photo",
+    "photos": "{{count}} photos",
+    "saveDraft": "Save draft",
+    "submit": "Submit",
+    "saved": "Draft saved",
+    "submitted": "Log submitted",
+    "error": "Something went wrong",
+    "photoFailed": "Photo upload failed",
+    "returnedReason": "Return reason"
   }
 }

@@ -3,7 +3,7 @@ import { ActivityIndicator, I18nManager, View } from "react-native";
 import "./src/i18n";
 import { AuthProvider, useAuth } from "./src/auth";
 import { LoginScreen } from "./src/screens/LoginScreen";
-import { HomeScreen } from "./src/screens/HomeScreen";
+import { MainShell } from "./src/screens/MainShell";
 import { colors } from "./src/theme";
 
 // Force RTL layout — Arabic is the default (spec §3).
@@ -21,7 +21,7 @@ function Root() {
       </View>
     );
   }
-  return token ? <HomeScreen /> : <LoginScreen />;
+  return token ? <MainShell /> : <LoginScreen />;
 }
 
 export default function App() {

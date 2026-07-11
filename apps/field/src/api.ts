@@ -64,6 +64,29 @@ async function request<T>(
   return (await res.json()) as T;
 }
 
+export interface ProjectRef {
+  id: string;
+  name: string;
+  nameAr: string;
+}
+export interface ZoneRefFull {
+  id: string;
+  name: string;
+  nameAr: string;
+}
+export interface DailyLog {
+  id: string;
+  status: "DRAFT" | "SUBMITTED" | "APPROVED" | "RETURNED";
+  headcount: number;
+  returnReason?: string | null;
+  weather?: { tempC: number; condition: string } | null;
+}
+export interface Presigned {
+  key: string;
+  uploadUrl: string;
+  expiresIn: number;
+}
+
 export const api = {
   fieldLogin(phone: string, pin: string) {
     return request<LoginResult>("/auth/field-login", {
@@ -75,9 +98,75 @@ export const api = {
     return request<TaskItem[]>("/tasks/mine", { token });
   },
   completeTask(token: string, id: string) {
-    return request<TaskItem>(`/tasks/${id}/complete`, {
+    return request<TaskItem>(`/tasks/${id}/complete`, { method: "POST", token });
+  },
+
+  projects(token: string) {
+    return request<ProjectRef[]>("/projects", { token });
+  },
+  zones(token: string, projectId: string) {
+    return request<ZoneRefFull[]>(`/projects/${projectId}/zones`, { token });
+  },
+  createLog(
+    token: string,
+    projectId: string,
+    body: {
+      zoneId: string;
+      date: string;
+      headcount: number;
+      workDoneAr?: string;
+      lat?: number;
+      lng?: number;
+    },
+  ) {
+    return request<DailyLog>(`/projects/${projectId}/daily-logs`, {
+      method: "POST",
+      token,
+      body,
+    });
+  },
+  submitLog(token: string, id: string) {
+    return request<DailyLog>(`/daily-logs/${id}/submit`, {
       method: "POST",
       token,
     });
+  },
+  presign(token: string, mime: string, ext?: string) {
+    return request<Presigned>("/files/presign", {
+      method: "POST",
+      token,
+      body: { mime, ext },
+    });
+  },
+  attachPhoto(
+    token: string,
+    logId: string,
+    body: {
+      key: string;
+      mime: string;
+      sizeBytes: number;
+      takenAt: string;
+      lat?: number;
+      lng?: number;
+      caption?: string;
+    },
+  ) {
+    return request<{ id: string }>(`/daily-logs/${logId}/photos`, {
+      method: "POST",
+      token,
+      body,
+    });
+  },
+
+  /** Direct PUT of file bytes to a pre-signed URL. */
+  async uploadToPresigned(uploadUrl: string, mime: string, uri: string) {
+    const blob = await (await fetch(uri)).blob();
+    const res = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": mime },
+      body: blob,
+    });
+    if (!res.ok) throw new ApiError(res.status, "upload failed");
+    return blob.size;
   },
 };

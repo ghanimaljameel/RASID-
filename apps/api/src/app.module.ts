@@ -10,6 +10,10 @@ import { ProjectsModule } from "./projects/projects.module";
 import { ZonesModule } from "./zones/zones.module";
 import { CrewModule } from "./crew/crew.module";
 import { TasksModule } from "./tasks/tasks.module";
+import { StorageModule } from "./storage/storage.module";
+import { FilesModule } from "./files/files.module";
+import { WeatherModule } from "./weather/weather.module";
+import { DailyLogsModule } from "./daily-logs/daily-logs.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 import { RequestContextInterceptor } from "./common/interceptors/request-context.interceptor";
@@ -26,6 +30,10 @@ import { RequestContextInterceptor } from "./common/interceptors/request-context
     ZonesModule,
     CrewModule,
     TasksModule,
+    StorageModule,
+    FilesModule,
+    WeatherModule,
+    DailyLogsModule,
   ],
   providers: [
     // Order matters: authenticate (JwtAuthGuard) before authorizing (RolesGuard).

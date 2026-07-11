@@ -96,3 +96,30 @@ interpretation, record it here, and continue.
   Router client components) calling the API with a bearer token from
   `localStorage`. Server components / SSR data fetching can come later; this
   keeps auth and CRUD simple for the internal tool.
+
+## M3 — Daily logs & photos
+
+- **2026-07-11** — M3 — **Pre-signed direct-to-storage uploads.** `POST
+  /files/presign` returns a short-lived (≤15 min, spec §10) PUT URL; the client
+  uploads bytes straight to S3/MinIO and then calls the attach endpoint. The API
+  never proxies file bytes. `File` rows are created server-side on attach (org
+  scoped, `uploadedById` set).
+- **2026-07-11** — M3 — **Geotag + timestamp are stored as metadata**
+  (`DailyLogPhoto.takenAt/lat/lng`); the field app also overlays them. Burning a
+  pixel watermark into the image is deferred (needs a native image lib);
+  metadata capture satisfies the geotag/timestamp intent for now.
+- **2026-07-11** — M3 — **Weather is a pluggable adapter** (`WeatherProvider` +
+  `WEATHER_PROVIDER` token) with a deterministic `StubWeatherProvider` (no
+  external key). `WeatherService` caches per rounded location and degrades to the
+  last cached value (or null) on failure, so logs can be created offline.
+- **2026-07-11** — M3 — **Daily-log state machine** `DRAFT ⇆ RETURNED →
+  SUBMITTED → APPROVED`. Authoring (create/edit/attach/submit) is the owning
+  foreman or a manager; approve/return is SITE_ENGINEER / PROJECT_MANAGER /
+  ORG_ADMIN. Submitted/approved logs are immutable to authors. `returnReason`
+  and `submittedAt` added to the schema.
+- **2026-07-11** — M3 — **Read endpoints presign photo download URLs** on the
+  fly (`GET /daily-logs/:id`), so the owner UI can render images without public
+  buckets.
+- **2026-07-11** — M3 — **Field bottom nav** now has Home + Daily Log (still a
+  simple tab switch); Permits + Safety land in M5. Photo capture uses
+  `expo-image-picker` (camera, library fallback) and `expo-location` for geotag.

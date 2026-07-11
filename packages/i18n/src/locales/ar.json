@@ -50,6 +50,27 @@
   "status": {
     "OPEN": "مفتوحة",
     "DONE": "منجزة",
-    "VERIFIED": "مدققة"
+    "VERIFIED": "مدققة",
+    "DRAFT": "مسودة",
+    "SUBMITTED": "مُرسلة",
+    "APPROVED": "معتمدة",
+    "RETURNED": "مُعادة"
+  },
+  "dailyLog": {
+    "title": "التقرير اليومي",
+    "project": "المشروع",
+    "zone": "المنطقة",
+    "headcount": "عدد العمال",
+    "workDone": "العمل المنجز",
+    "workDonePlaceholder": "صف العمل المنجز اليوم…",
+    "addPhoto": "إضافة صورة",
+    "photos": "{{count}} صورة",
+    "saveDraft": "حفظ كمسودة",
+    "submit": "إرسال",
+    "saved": "تم حفظ المسودة",
+    "submitted": "تم إرسال التقرير",
+    "error": "حدث خطأ",
+    "photoFailed": "تعذّر رفع الصورة",
+    "returnedReason": "سبب الإعادة"
   }
 }
