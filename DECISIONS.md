@@ -123,3 +123,36 @@ interpretation, record it here, and continue.
 - **2026-07-11** — M3 — **Field bottom nav** now has Home + Daily Log (still a
   simple tab switch); Permits + Safety land in M5. Photo capture uses
   `expo-image-picker` (camera, library fallback) and `expo-location` for geotag.
+
+## M4 — Offline sync
+
+- **2026-07-11** — M4 — **Portable sync engine in `@rasid/sync`.** The engine,
+  LocalStore/SyncApi interfaces and an in-memory store live in a platform-free
+  package so the §9 airplane-mode matrix is unit-testable without a device. The
+  field app supplies an `expo-sqlite` LocalStore and an HTTP SyncApi; tests
+  supply fakes. The four required scenarios (airplane submit→reconnect,
+  duplicate submit, token-expiry→re-auth, photo-heavy 2G batching) plus
+  SOS-first ordering are automated here.
+- **2026-07-11** — M4 — **Idempotency via a `SyncOp` ledger** keyed by
+  (userId, opId): a re-pushed op returns its stored result and is never
+  re-applied. Client creates carry a client-generated id and upsert, so
+  duplicate creates are idempotent too (spec §9).
+- **2026-07-11** — M4 — **Conflict policy.** Content edits to a log whose status
+  has advanced (SUBMITTED/APPROVED) return `conflict` (server wins on status);
+  idempotent actions already in their target state return `duplicate`;
+  auth/not-found map to `conflict` so the client re-pulls. One failing op never
+  fails the batch — every op yields a result.
+- **2026-07-11** — M4 — **Change feed via `@updatedAt`.** Added `updatedAt` to
+  Project/Zone/CrewMember/Task/DailyLog; `POST /sync/pull` returns the user's
+  scoped rows changed since the cursor and advances `SyncCursor`.
+- **2026-07-11** — M4 — **SOS bypasses queue ordering** in the engine's push
+  sort (spec §9). The `sos` entity is wired end-to-end in the engine now; the
+  server handler for it lands with SOS in M5.
+- **2026-07-11** — M4 — **Token refresh on 401.** The field auth context now
+  persists the refresh token and exposes `refresh()`, wired as the engine's
+  `onReauth` so an expired access token is refreshed and the push retried once.
+- **2026-07-11** — M4 — **Field write path.** Task completion is routed through
+  the outbox (optimistic local update + queued op) so it works offline; a global
+  sync badge shows synced / N queued / offline. Mirror-backed offline *reads*
+  (SQLite `mirror` table populated by pull) are in place; moving list screens to
+  read from the mirror is an incremental follow-up.

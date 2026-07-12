@@ -37,7 +37,13 @@ export function auditExtension(base: PrismaClient) {
           async $allOperations({ model, operation, args, query }) {
             const result = await query(args);
 
-            if (model === "AuditLog" || !MUTATIONS.has(operation)) {
+            // Skip audit bookkeeping tables to avoid noise/recursion.
+            if (
+              model === "AuditLog" ||
+              model === "SyncOp" ||
+              model === "SyncCursor" ||
+              !MUTATIONS.has(operation)
+            ) {
               return result;
             }
             const actor = currentUser();

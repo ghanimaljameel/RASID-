@@ -240,6 +240,7 @@ model Project {
   currency             String        @default("IQD")
   workingHoursPerShift Int           @default(8)
   createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
 
   org           Org             @relation(fields: [orgId], references: [id])
   zones         Zone[]
@@ -272,6 +273,7 @@ model Zone {
   description          String?
   sortOrder            Int     @default(0)
   plannedProgressCurve Json?
+  updatedAt            DateTime @updatedAt @default(now())
 
   project Project @relation(fields: [projectId], references: [id])
   tasks   Task[]
@@ -292,10 +294,12 @@ model CrewMember {
   trade     String
   badgeNo   String?
   dailyRate Decimal? @db.Decimal(12, 2)
+  updatedAt DateTime @updatedAt @default(now())
 
   project Project @relation(fields: [projectId], references: [id])
 
   @@index([projectId])
+  @@index([projectId, updatedAt])
   @@map("crew_members")
 }
 
@@ -333,12 +337,14 @@ model Task {
   completedAt  DateTime?
   verifiedById String?
   createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt @default(now())
 
   project Project @relation(fields: [projectId], references: [id])
   zone    Zone    @relation(fields: [zoneId], references: [id])
 
   @@index([projectId, status])
   @@index([assigneeId])
+  @@index([assigneeId, updatedAt])
   @@map("tasks")
 }
 
@@ -361,12 +367,14 @@ model DailyLog {
   returnReason  String?
   submittedAt   DateTime?
   createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt @default(now())
 
   project Project        @relation(fields: [projectId], references: [id])
   photos  DailyLogPhoto[]
 
   @@index([projectId, date])
   @@index([foremanId, date])
+  @@index([foremanId, updatedAt])
   @@map("daily_logs")
 }
 
@@ -730,6 +738,24 @@ model SyncCursor {
 
   @@unique([userId, deviceId])
   @@map("sync_cursors")
+}
+
+// Idempotency ledger for offline sync (spec §9: duplicate UUID = idempotent).
+// Each pushed outbox op is applied at most once per user; a re-push returns the
+// stored result.
+model SyncOp {
+  id        String   @id @default(uuid())
+  userId    String
+  opId      String
+  entity    String
+  action    String
+  status    String // applied | duplicate | conflict | error
+  entityId  String?
+  result    Json?
+  at        DateTime @default(now())
+
+  @@unique([userId, opId])
+  @@map("sync_ops")
 }
 
 model WearableEvent {

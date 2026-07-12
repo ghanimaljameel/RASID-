@@ -56,6 +56,9 @@
     "APPROVED": "Approved",
     "RETURNED": "Returned"
   },
+  "sync": {
+    "queued": "{{count}} queued"
+  },
   "dailyLog": {
     "title": "Daily Log",
     "project": "Project",

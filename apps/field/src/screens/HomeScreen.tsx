@@ -12,11 +12,14 @@ import {
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth";
 import { api, ApiError, type TaskItem } from "../api";
+import { useSync, newOpId } from "../sync/provider";
+import { SyncBadge } from "../components/SyncBadge";
 import { colors, TOUCH } from "../theme";
 
 export function HomeScreen() {
   const { t } = useTranslation();
   const { token, user, logout } = useAuth();
+  const { enqueue } = useSync();
   const [tasks, setTasks] = React.useState<TaskItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [completing, setCompleting] = React.useState<string | null>(null);
@@ -45,13 +48,21 @@ export function HomeScreen() {
       {
         text: t("home.complete"),
         onPress: async () => {
-          if (!token) return;
           setCompleting(task.id);
           try {
-            await api.completeTask(token, task.id);
-            await load();
-          } catch {
-            Alert.alert(t("home.completeFailed"));
+            // Queue the completion in the outbox — works offline; the sync
+            // engine flushes it to the server on reconnect (spec §9).
+            await enqueue({
+              opId: newOpId(),
+              entity: "task",
+              action: "complete",
+              id: task.id,
+              clientCreatedAt: new Date().toISOString(),
+            });
+            // Optimistic local update.
+            setTasks((prev) =>
+              prev.map((x) => (x.id === task.id ? { ...x, status: "DONE" } : x)),
+            );
           } finally {
             setCompleting(null);
           }
@@ -92,9 +103,12 @@ export function HomeScreen() {
           </Text>
           <Text style={styles.sub}>{t("home.tasksToday", { count: open.length })}</Text>
         </View>
-        <TouchableOpacity onPress={logout} accessibilityLabel={t("home.logout")}>
-          <Text style={styles.logout}>{t("home.logout")}</Text>
-        </TouchableOpacity>
+        <View style={{ alignItems: "flex-end", gap: 8 }}>
+          <SyncBadge />
+          <TouchableOpacity onPress={logout} accessibilityLabel={t("home.logout")}>
+            <Text style={styles.logout}>{t("home.logout")}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.chips}>

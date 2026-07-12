@@ -14,6 +14,7 @@ import { StorageModule } from "./storage/storage.module";
 import { FilesModule } from "./files/files.module";
 import { WeatherModule } from "./weather/weather.module";
 import { DailyLogsModule } from "./daily-logs/daily-logs.module";
+import { SyncModule } from "./sync/sync.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 import { RequestContextInterceptor } from "./common/interceptors/request-context.interceptor";
@@ -34,6 +35,7 @@ import { RequestContextInterceptor } from "./common/interceptors/request-context
     FilesModule,
     WeatherModule,
     DailyLogsModule,
+    SyncModule,
   ],
   providers: [
     // Order matters: authenticate (JwtAuthGuard) before authorizing (RolesGuard).

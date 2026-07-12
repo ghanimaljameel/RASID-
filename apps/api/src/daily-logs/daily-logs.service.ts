@@ -40,7 +40,12 @@ export class DailyLogsService {
     private readonly weather: WeatherService,
   ) {}
 
-  async create(actor: AuthUser, projectId: string, dto: CreateDailyLogDto) {
+  async create(
+    actor: AuthUser,
+    projectId: string,
+    dto: CreateDailyLogDto,
+    id?: string,
+  ) {
     const project = await this.projects.assertAccess(actor, projectId);
     await this.assertZoneInProject(dto.zoneId, projectId);
 
@@ -49,19 +54,28 @@ export class DailyLogsService {
       dto.lng ?? project.lng,
     );
 
-    return this.prisma.db.dailyLog.create({
-      data: {
-        projectId,
-        zoneId: dto.zoneId,
-        foremanId: actor.userId,
-        date: new Date(dto.date),
-        headcount: dto.headcount,
-        workDone: dto.workDone,
-        workDoneAr: dto.workDoneAr,
-        weather: weather ?? undefined,
-        status: DailyLogStatus.DRAFT,
-      },
-    });
+    const data = {
+      projectId,
+      zoneId: dto.zoneId,
+      foremanId: actor.userId,
+      date: new Date(dto.date),
+      headcount: dto.headcount,
+      workDone: dto.workDone,
+      workDoneAr: dto.workDoneAr,
+      weather: weather ?? undefined,
+      status: DailyLogStatus.DRAFT,
+    };
+
+    // Offline creates carry a client-generated id; upsert makes re-pushes
+    // idempotent (spec §9: duplicate UUID = idempotent upsert).
+    if (id) {
+      return this.prisma.db.dailyLog.upsert({
+        where: { id },
+        update: {},
+        create: { id, ...data },
+      });
+    }
+    return this.prisma.db.dailyLog.create({ data });
   }
 
   async list(actor: AuthUser, projectId: string, filter: ListFilter) {

@@ -94,6 +94,12 @@ export const api = {
       body: { phone, pin },
     });
   },
+  refresh(refreshToken: string) {
+    return request<LoginResult>("/auth/refresh", {
+      method: "POST",
+      body: { refreshToken },
+    });
+  },
   myTasks(token: string) {
     return request<TaskItem[]>("/tasks/mine", { token });
   },
@@ -168,5 +174,19 @@ export const api = {
     });
     if (!res.ok) throw new ApiError(res.status, "upload failed");
     return blob.size;
+  },
+
+  syncPush(token: string, ops: unknown[]) {
+    return request<{ results: unknown[] }>("/sync/push", {
+      method: "POST",
+      token,
+      body: { deviceId: "field", ops },
+    });
+  },
+  syncPull(token: string, deviceId: string, since?: string) {
+    return request<{ cursor: string; changes: Record<string, unknown[]> }>(
+      "/sync/pull",
+      { method: "POST", token, body: { deviceId, since } },
+    );
   },
 };
