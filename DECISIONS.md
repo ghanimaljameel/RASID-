@@ -187,3 +187,28 @@ interpretation, record it here, and continue.
 - **2026-07-11** — M5 — **Minimal Attendance API** (`POST /projects/:id/attendance`)
   landed early because the fire-watch rule needs it; man-hour aggregation and
   the rest of attendance are M6.
+
+## M6 — Attendance, progress & earned value
+
+- **2026-07-11** — M6 — **Man-hours = Σ headcount × workingHoursPerShift**,
+  grouped by zone (`GET /projects/:id/manhours?from&to`). "Workers on site" in
+  the summary KPI is today's summed headcount.
+- **2026-07-11** — M6 — **LEI = verified delta / planned delta** over the period
+  (`earned-value.ts`). Baseline is the last progress entry before the period; the
+  period value is the last entry within it. Null when planned didn't move. Seed
+  uses a 0/0 end-May baseline so the June delta equals the demo snapshot and LEI
+  = verified/planned (e.g. Zone 4 = 58/63 = 0.92).
+- **2026-07-11** — M6 — **Insights are a pluggable `InsightProvider`** (rule-based
+  `RuleInsightProvider` now, `INSIGHT_PROVIDER` token, LLM-ready per §12).
+  Precedence: open HIGH observations (danger) → behind plan ≥5 pts (warn, "hours
+  X% above verified progress") → slightly behind (info) → on/ahead (ok).
+- **2026-07-11** — M6 — **Progress evidence photos** reuse the M3 presign→attach
+  flow: `POST /progress` registers evidence keys as File rows, stores their ids
+  on `ProgressEntry.evidencePhotoIds`.
+- **2026-07-11** — M6 — **Dashboard charts are hand-built (no chart lib)** to keep
+  the bundle self-contained, following the dataviz skill: single-hue (navy)
+  magnitude bars with a gold planned-target marker on the same 0–100 axis,
+  reserved status colors shown with a label (never color-alone), values in ink
+  tokens, tabular-nums. The dashboard reads the seeded `2026-06` period so the
+  demo numbers (workers 1,247; per-zone LEI; 1m40s response) render from live
+  API data.

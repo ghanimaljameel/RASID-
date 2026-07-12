@@ -35,12 +35,57 @@ export class AttendanceService {
     });
   }
 
-  async list(actor: AuthUser, projectId: string) {
+  async list(
+    actor: AuthUser,
+    projectId: string,
+    filter: { zoneId?: string; from?: string; to?: string } = {},
+  ) {
     await this.projects.assertAccess(actor, projectId);
     return this.prisma.db.attendance.findMany({
-      where: { projectId },
+      where: {
+        projectId,
+        ...(filter.zoneId ? { zoneId: filter.zoneId } : {}),
+        ...this.dateRange(filter.from, filter.to),
+      },
       orderBy: { date: "desc" },
     });
+  }
+
+  /** Man-hours = Σ headcount × shift hours, per zone and total (spec §6). */
+  async manHours(
+    actor: AuthUser,
+    projectId: string,
+    filter: { from?: string; to?: string } = {},
+  ) {
+    const project = await this.projects.assertAccess(actor, projectId);
+    const shiftHours = project.workingHoursPerShift;
+    const rows = await this.prisma.db.attendance.groupBy({
+      by: ["zoneId"],
+      where: { projectId, ...this.dateRange(filter.from, filter.to) },
+      _sum: { headcount: true },
+    });
+
+    const byZone = rows.map((r) => {
+      const headcount = r._sum.headcount ?? 0;
+      return { zoneId: r.zoneId, headcount, manHours: headcount * shiftHours };
+    });
+    const totalHeadcount = byZone.reduce((s, z) => s + z.headcount, 0);
+    return {
+      shiftHours,
+      byZone,
+      totalHeadcount,
+      totalManHours: totalHeadcount * shiftHours,
+    };
+  }
+
+  private dateRange(from?: string, to?: string) {
+    if (!from && !to) return {};
+    return {
+      date: {
+        ...(from ? { gte: new Date(from) } : {}),
+        ...(to ? { lte: new Date(to) } : {}),
+      },
+    };
   }
 
   /**

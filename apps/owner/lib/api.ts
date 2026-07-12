@@ -80,6 +80,52 @@ export interface DailyLogDetail extends DailyLogSummary {
   photos: Photo[];
 }
 
+export interface Summary {
+  workersOnSite: number;
+  progress: { plannedPct: number; verifiedPct: number };
+  safety: { openObservations: number; openIncidents: number; activeSos: number; openItems: number };
+  avgIncidentResponseSeconds: number | null;
+  tasks: { open: number; done: number; verified: number; total: number };
+}
+export interface Insight {
+  level: "ok" | "info" | "warn" | "danger";
+  text: string;
+  textAr: string;
+}
+export interface EarnedValueZone {
+  zoneId: string;
+  name: string;
+  nameAr: string;
+  hours: number;
+  plannedPct: number;
+  verifiedPct: number;
+  lei: number | null;
+  activePermits: number;
+  openHighObservations: number;
+  insight: Insight;
+}
+export interface EarnedValue {
+  period: string;
+  shiftHours: number;
+  totalHours: number;
+  zones: EarnedValueZone[];
+}
+export interface ObservationRow {
+  id: string;
+  number: string;
+  type: string;
+  severity: string;
+  status: string;
+  description?: string | null;
+  createdAt: string;
+}
+export interface SosRow {
+  id: string;
+  status: string;
+  raisedAt: string;
+  responseSeconds?: number | null;
+}
+
 export const api = {
   login: (email: string, password: string) =>
     request<{ accessToken: string }>("/auth/login", {
@@ -87,6 +133,12 @@ export const api = {
       body: { email, password },
     }),
   projects: () => request<Project[]>("/projects"),
+  project: (id: string) => request<Project>(`/projects/${id}`),
+  summary: (id: string) => request<Summary>(`/projects/${id}/summary`),
+  earnedValue: (id: string, period?: string) =>
+    request<EarnedValue>(`/projects/${id}/earned-value${period ? `?period=${period}` : ""}`),
+  observations: (id: string) => request<ObservationRow[]>(`/projects/${id}/observations`),
+  sos: (id: string) => request<SosRow[]>(`/projects/${id}/sos`),
   logs: (projectId: string, status?: string) =>
     request<DailyLogSummary[]>(
       `/projects/${projectId}/daily-logs${status ? `?status=${status}` : ""}`,

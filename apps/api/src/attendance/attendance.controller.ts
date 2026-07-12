@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Param, Post } from "@nestjs/common";
-import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from "@nestjs/swagger";
 import { Role } from "@prisma/client";
 import {
   IsArray,
@@ -40,8 +40,30 @@ export class AttendanceController {
   }
 
   @Get("projects/:projectId/attendance")
-  @ApiOperation({ summary: "List attendance rows" })
-  list(@CurrentUser() actor: AuthUser, @Param("projectId") projectId: string) {
-    return this.attendance.list(actor, projectId);
+  @ApiQuery({ name: "zoneId", required: false })
+  @ApiQuery({ name: "from", required: false })
+  @ApiQuery({ name: "to", required: false })
+  @ApiOperation({ summary: "List attendance rows (by zone / date range)" })
+  list(
+    @CurrentUser() actor: AuthUser,
+    @Param("projectId") projectId: string,
+    @Query("zoneId") zoneId?: string,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    return this.attendance.list(actor, projectId, { zoneId, from, to });
+  }
+
+  @Get("projects/:projectId/manhours")
+  @ApiQuery({ name: "from", required: false })
+  @ApiQuery({ name: "to", required: false })
+  @ApiOperation({ summary: "Man-hour aggregation (headcount × shift)" })
+  manHours(
+    @CurrentUser() actor: AuthUser,
+    @Param("projectId") projectId: string,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    return this.attendance.manHours(actor, projectId, { from, to });
   }
 }

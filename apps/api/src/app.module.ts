@@ -21,6 +21,8 @@ import { ObservationsModule } from "./observations/observations.module";
 import { IncidentsModule } from "./incidents/incidents.module";
 import { PermitsModule } from "./permits/permits.module";
 import { SosModule } from "./sos/sos.module";
+import { InsightsModule } from "./insights/insights.module";
+import { ProgressModule } from "./progress/progress.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 import { RequestContextInterceptor } from "./common/interceptors/request-context.interceptor";
@@ -47,6 +49,8 @@ import { RequestContextInterceptor } from "./common/interceptors/request-context
     IncidentsModule,
     PermitsModule,
     SosModule,
+    InsightsModule,
+    ProgressModule,
     SyncModule,
   ],
   providers: [

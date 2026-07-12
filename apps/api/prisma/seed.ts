@@ -261,8 +261,81 @@ async function main() {
     await prisma.observation.createMany({ data: rows });
   }
 
+  // Earned-value demo numbers (spec §13): workers, June man-hours, verified vs
+  // planned per zone. Baseline (0/0) end-May so the June delta equals the
+  // snapshot and LEI = verified/planned.
+  const zoneData = [
+    { id: "zone-1", workers: 186, juneHours: 4310, planned: 90, verified: 92 },
+    { id: "zone-2", workers: 298, juneHours: 7860, planned: 80, verified: 81 },
+    { id: "zone-4", workers: 412, juneHours: 12040, planned: 63, verified: 58 },
+    { id: "zone-5", workers: 351, juneHours: 9215, planned: 33, verified: 34 },
+  ];
+  const enteredById = orgAdmin?.id ?? foreman.id;
+  const now = new Date();
+  const todayUtc = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
+  const shift = project.workingHoursPerShift;
+
+  for (const z of zoneData) {
+    await prisma.progressEntry.upsert({
+      where: { id: `pe-${z.id}-base` },
+      update: {},
+      create: {
+        id: `pe-${z.id}-base`,
+        projectId: project.id,
+        zoneId: z.id,
+        date: new Date("2026-05-31"),
+        plannedPct: 0,
+        verifiedPct: 0,
+        enteredById,
+      },
+    });
+    await prisma.progressEntry.upsert({
+      where: { id: `pe-${z.id}-jun` },
+      update: {},
+      create: {
+        id: `pe-${z.id}-jun`,
+        projectId: project.id,
+        zoneId: z.id,
+        date: new Date("2026-06-30"),
+        plannedPct: z.planned,
+        verifiedPct: z.verified,
+        enteredById,
+      },
+    });
+    // June man-hours (≈ target; headcount × shift).
+    await prisma.attendance.upsert({
+      where: { id: `att-${z.id}-jun` },
+      update: {},
+      create: {
+        id: `att-${z.id}-jun`,
+        projectId: project.id,
+        zoneId: z.id,
+        date: new Date("2026-06-15"),
+        foremanId: foreman.id,
+        headcount: Math.round(z.juneHours / shift),
+        crewMemberIds: [],
+      },
+    });
+    // Today's headcount → "workers on site" KPI.
+    await prisma.attendance.upsert({
+      where: { id: `att-${z.id}-today` },
+      update: { date: todayUtc, headcount: z.workers },
+      create: {
+        id: `att-${z.id}-today`,
+        projectId: project.id,
+        zoneId: z.id,
+        date: todayUtc,
+        foremanId: foreman.id,
+        headcount: z.workers,
+        crewMemberIds: [],
+      },
+    });
+  }
+
   console.log(
-    "[seed:demo] ready: Package 2, permit HW-118 (no fire watch), SOS heat-exhaustion (100s), 41 observations (34 closed).",
+    "[seed:demo] ready: Package 2 + earned-value (zones 1/2/4/5), HW-118, SOS (100s), 41 observations.",
   );
 }
 

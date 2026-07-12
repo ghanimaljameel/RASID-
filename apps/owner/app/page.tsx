@@ -43,14 +43,14 @@ export default function OverviewPage() {
         {projects.map((p) => (
           <li key={p.id}>
             <Link
-              href={`/projects/${p.id}/logs`}
+              href={`/projects/${p.id}`}
               className="flex items-center justify-between rounded-card bg-white p-4 shadow-sm hover:bg-white/70"
             >
               <div>
                 <div className="font-semibold text-navy">{p.nameAr}</div>
                 <div className="text-xs text-navy/50">{p.code}</div>
               </div>
-              <span className="text-sm text-gold">التقارير اليومية ←</span>
+              <span className="text-sm text-gold">لوحة المتابعة ←</span>
             </Link>
           </li>
         ))}
