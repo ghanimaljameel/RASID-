@@ -8,6 +8,8 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { TasksService } from "../tasks/tasks.service";
 import { DailyLogsService } from "../daily-logs/daily-logs.service";
+import { SosService } from "../sos/sos.service";
+import { ObservationsService } from "../observations/observations.service";
 import { readScope } from "../common/tenant";
 import type { AuthUser } from "../common/auth-user";
 import type { SyncOpDto } from "./dto/sync.dto";
@@ -26,6 +28,8 @@ export class SyncService {
     private readonly prisma: PrismaService,
     private readonly tasks: TasksService,
     private readonly dailyLogs: DailyLogsService,
+    private readonly sos: SosService,
+    private readonly observations: ObservationsService,
   ) {}
 
   /**
@@ -115,6 +119,22 @@ export class SyncService {
             data as never,
           );
           return { opId: op.opId, status: "applied", entityId: photo.id };
+        }
+        case "sos.create": {
+          if (!op.projectId) throw new BadRequestException("projectId required");
+          // SOS keeps its original raise time even when replayed on reconnect.
+          const alert = await this.sos.raise(
+            actor,
+            op.projectId,
+            { ...(data as object), raisedAt: new Date(op.clientCreatedAt) },
+            op.id,
+          );
+          return { opId: op.opId, status: "applied", entityId: alert.id };
+        }
+        case "observation.create": {
+          if (!op.projectId) throw new BadRequestException("projectId required");
+          const obs = await this.observations.raise(actor, op.projectId, data as never);
+          return { opId: op.opId, status: "applied", entityId: obs.id };
         }
         default:
           return { opId: op.opId, status: "error", error: `unsupported op ${key}` };

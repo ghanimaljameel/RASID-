@@ -502,10 +502,12 @@ model SosAlert {
   raisedAt      DateTime  @default(now())
   lat           Float?
   lng           Float?
-  status        SosStatus @default(ACTIVE)
-  resolvedAt    DateTime?
-  respondedById String?
-  note          String?
+  status          SosStatus @default(ACTIVE)
+  respondedAt     DateTime?
+  resolvedAt      DateTime?
+  respondedById   String?
+  responseSeconds Int?
+  note            String?
 
   project Project @relation(fields: [projectId], references: [id])
 

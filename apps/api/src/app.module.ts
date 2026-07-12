@@ -15,6 +15,12 @@ import { FilesModule } from "./files/files.module";
 import { WeatherModule } from "./weather/weather.module";
 import { DailyLogsModule } from "./daily-logs/daily-logs.module";
 import { SyncModule } from "./sync/sync.module";
+import { NotificationsModule } from "./notifications/notifications.module";
+import { AttendanceModule } from "./attendance/attendance.module";
+import { ObservationsModule } from "./observations/observations.module";
+import { IncidentsModule } from "./incidents/incidents.module";
+import { PermitsModule } from "./permits/permits.module";
+import { SosModule } from "./sos/sos.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 import { RequestContextInterceptor } from "./common/interceptors/request-context.interceptor";
@@ -35,6 +41,12 @@ import { RequestContextInterceptor } from "./common/interceptors/request-context
     FilesModule,
     WeatherModule,
     DailyLogsModule,
+    NotificationsModule,
+    AttendanceModule,
+    ObservationsModule,
+    IncidentsModule,
+    PermitsModule,
+    SosModule,
     SyncModule,
   ],
   providers: [

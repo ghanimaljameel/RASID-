@@ -59,6 +59,49 @@
   "sync": {
     "queued": "{{count}} queued"
   },
+  "safety": {
+    "sosHold": "Long-press 1.5s",
+    "sosSent": "SOS sent",
+    "observation": "Report observation",
+    "type": "Type",
+    "severity": "Severity",
+    "description": "Description",
+    "report": "Submit report",
+    "reported": "Report submitted"
+  },
+  "obsType": {
+    "UNSAFE_CONDITION": "Unsafe condition",
+    "UNSAFE_ACT": "Unsafe act",
+    "NEAR_MISS": "Near miss"
+  },
+  "severity": {
+    "LOW": "Low",
+    "MEDIUM": "Medium",
+    "HIGH": "High"
+  },
+  "permitType": {
+    "HOT_WORK": "Hot work",
+    "LIFTING": "Lifting",
+    "CONFINED_SPACE": "Confined space",
+    "EXCAVATION": "Excavation",
+    "WORK_AT_HEIGHT": "Work at height"
+  },
+  "permitStatus": {
+    "REQUESTED": "Requested",
+    "APPROVED": "Approved",
+    "ACTIVE": "Active",
+    "HELD": "Held",
+    "CLOSED": "Closed",
+    "REJECTED": "Rejected"
+  },
+  "permits": {
+    "newRequest": "New permit request",
+    "description": "Work description",
+    "request": "Submit request",
+    "requested": "Request submitted",
+    "myPermits": "My permits",
+    "none": "No permits"
+  },
   "dailyLog": {
     "title": "Daily Log",
     "project": "Project",

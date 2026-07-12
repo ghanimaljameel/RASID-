@@ -10,7 +10,7 @@ export type OpStatus = "applied" | "duplicate" | "conflict" | "error";
 /** A queued local mutation. `id` is client-generated for creates (idempotent). */
 export interface OutboxOp {
   opId: string;
-  entity: "task" | "dailyLog" | "dailyLogPhoto" | "sos";
+  entity: "task" | "dailyLog" | "dailyLogPhoto" | "sos" | "observation";
   action: string;
   id: string;
   projectId?: string;

@@ -156,3 +156,34 @@ interpretation, record it here, and continue.
   sync badge shows synced / N queued / offline. Mirror-backed offline *reads*
   (SQLite `mirror` table populated by pull) are in place; moving list screens to
   read from the mirror is an incremental follow-up.
+
+## M5 — Permits & safety
+
+- **2026-07-11** — M5 — **The fire-watch rule (HW-118).** Activating a HOT_WORK
+  permit checks that the assigned `fireWatchUserId` is present today in the zone
+  (an Attendance row where they are the reporting foreman or in `crewMemberIds`).
+  If absent, activation is **blocked**: the permit moves to HELD, a HIGH
+  `UNSAFE_CONDITION` observation is auto-raised, HSE + PM are notified, and a
+  `permit.violation` event is broadcast. `activate` returns
+  `{ permit, fireWatchViolation, observation? }` rather than throwing, so the
+  demo surfaces the outcome cleanly.
+- **2026-07-11** — M5 — **Every permit transition writes a PermitEvent** (the
+  timeline) plus a notification to the requester; approve/activate/hold/close/
+  reject enforce their source states.
+- **2026-07-11** — M5 — **Auto-numbering.** Permits `PREFIX-{100+n}` per type
+  per project (HW/LF/CS/EX/WH); observations `OBS-####`. The seeded HW-118 sets
+  its number explicitly.
+- **2026-07-11** — M5 — **Realtime via socket.io.** A `SafetyGateway` attaches
+  to the API's HTTP server (no extra port); dashboards `join` a `project:<id>`
+  room and receive `sos` / `permit.violation` / `sos.update` events. Polling
+  remains the fallback.
+- **2026-07-11** — M5 — **Notifications are DB rows now** (`NotificationsService`);
+  FCM push delivery lands in M9. `notifyRoles` targets active users by role in
+  the org (no project-membership model yet, so org+role is the audience).
+- **2026-07-11** — M5 — **SOS response time.** `respond` stamps `respondedAt`
+  and computes `responseSeconds` from `raisedAt`. Offline SOS replays through
+  the sync engine (SOS-first) carrying its original `raisedAt`; `sos.create` and
+  `observation.create` op handlers were added server-side.
+- **2026-07-11** — M5 — **Minimal Attendance API** (`POST /projects/:id/attendance`)
+  landed early because the fire-watch rule needs it; man-hour aggregation and
+  the rest of attendance are M6.

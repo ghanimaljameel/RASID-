@@ -3,54 +3,44 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { HomeScreen } from "./HomeScreen";
 import { DailyLogScreen } from "./DailyLogScreen";
+import { PermitsScreen } from "./PermitsScreen";
+import { SafetyScreen } from "./SafetyScreen";
 import { colors } from "../theme";
 
-type Tab = "home" | "dailyLog";
+type Tab = "home" | "dailyLog" | "permits" | "safety";
 
-/**
- * Bottom-nav shell (spec §7). Home + Daily Log land in M3; Permits and Safety
- * arrive in M5. Kept as a simple tab switch — no navigation library yet.
- */
+/** Bottom-nav shell (spec §7): Home / Daily Log / Permits / Safety. */
 export function MainShell() {
   const { t } = useTranslation();
   const [tab, setTab] = React.useState<Tab>("home");
 
+  const screen = {
+    home: <HomeScreen />,
+    dailyLog: <DailyLogScreen />,
+    permits: <PermitsScreen />,
+    safety: <SafetyScreen />,
+  }[tab];
+
+  const items: { key: Tab; label: string }[] = [
+    { key: "home", label: t("nav.home") },
+    { key: "dailyLog", label: t("nav.dailyLog") },
+    { key: "permits", label: t("nav.permits") },
+    { key: "safety", label: t("nav.safety") },
+  ];
+
   return (
     <View style={styles.container}>
-      <View style={styles.screen}>
-        {tab === "home" ? <HomeScreen /> : <DailyLogScreen />}
-      </View>
+      <View style={styles.screen}>{screen}</View>
       <View style={styles.nav}>
-        <NavItem
-          label={t("nav.home")}
-          active={tab === "home"}
-          onPress={() => setTab("home")}
-        />
-        <NavItem
-          label={t("nav.dailyLog")}
-          active={tab === "dailyLog"}
-          onPress={() => setTab("dailyLog")}
-        />
+        {items.map((it) => (
+          <TouchableOpacity key={it.key} style={styles.navItem} onPress={() => setTab(it.key)}>
+            <Text style={[styles.navText, tab === it.key ? styles.navTextActive : null]}>
+              {it.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </View>
     </View>
-  );
-}
-
-function NavItem({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity style={styles.navItem} onPress={onPress}>
-      <Text style={[styles.navText, active ? styles.navTextActive : null]}>
-        {label}
-      </Text>
-    </TouchableOpacity>
   );
 }
 
@@ -66,6 +56,6 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   navItem: { flex: 1, alignItems: "center", paddingVertical: 8 },
-  navText: { color: colors.navy, opacity: 0.5, fontWeight: "600" },
+  navText: { color: colors.navy, opacity: 0.5, fontWeight: "600", fontSize: 13 },
   navTextActive: { opacity: 1, color: colors.navy },
 });

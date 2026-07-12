@@ -86,6 +86,23 @@ export interface Presigned {
   uploadUrl: string;
   expiresIn: number;
 }
+export interface PermitItem {
+  id: string;
+  number: string;
+  type: string;
+  status: string;
+  description: string;
+  zoneId: string;
+}
+export interface PermitEventItem {
+  id: string;
+  action: string;
+  note?: string | null;
+  at: string;
+}
+export interface PermitDetail extends PermitItem {
+  timeline: PermitEventItem[];
+}
 
 export const api = {
   fieldLogin(phone: string, pin: string) {
@@ -174,6 +191,24 @@ export const api = {
     });
     if (!res.ok) throw new ApiError(res.status, "upload failed");
     return blob.size;
+  },
+
+  permits(token: string, projectId: string) {
+    return request<PermitItem[]>(`/projects/${projectId}/permits`, { token });
+  },
+  requestPermit(
+    token: string,
+    projectId: string,
+    body: { type: string; zoneId: string; description: string; fireWatchUserId?: string },
+  ) {
+    return request<PermitItem>(`/projects/${projectId}/permits`, {
+      method: "POST",
+      token,
+      body,
+    });
+  },
+  permit(token: string, id: string) {
+    return request<PermitDetail>(`/permits/${id}`, { token });
   },
 
   syncPush(token: string, ops: unknown[]) {

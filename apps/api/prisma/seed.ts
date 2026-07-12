@@ -10,7 +10,17 @@
  *   ORG_ADMIN    email owner@karbala.iq      password owner1234
  *   FOREMAN      phone +9647701111111        pin 123456   (أبو علي)
  */
-import { PrismaClient, Role } from "@prisma/client";
+import {
+  IncidentType,
+  ObservationStatus,
+  ObservationType,
+  PermitStatus,
+  PermitType,
+  PrismaClient,
+  Role,
+  Severity,
+  SosStatus,
+} from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -151,8 +161,108 @@ async function main() {
     });
   }
 
+  const hse = await prisma.user.upsert({
+    where: { phone: "+9647700000003" },
+    update: {},
+    create: {
+      orgId: karbala.id,
+      role: Role.HSE_OFFICER,
+      fullName: "HSE Officer",
+      fullNameAr: "مسؤول السلامة",
+      phone: "+9647700000003",
+      email: "hse@karbala.iq",
+      passwordHash: await hash("hse12345"),
+    },
+  });
+
+  // Permit HW-118 — hot work in Zone 4 with a fire watch assigned but NO
+  // attendance today, so activation trips the fire-watch rule (spec §13).
+  const permit = await prisma.permit.upsert({
+    where: { id: "permit-hw-118" },
+    update: {},
+    create: {
+      id: "permit-hw-118",
+      projectId: project.id,
+      zoneId: "zone-4",
+      number: "HW-118",
+      type: PermitType.HOT_WORK,
+      description: "Welding of steel brackets, grid C, level 3.",
+      requestedById: foreman.id,
+      status: PermitStatus.APPROVED,
+      fireWatchUserId: foreman.id,
+      approvedById: hse.id,
+    },
+  });
+  const evExists = await prisma.permitEvent.count({ where: { permitId: permit.id } });
+  if (evExists === 0) {
+    await prisma.permitEvent.createMany({
+      data: [
+        { permitId: permit.id, actorId: foreman.id, action: "REQUESTED" },
+        { permitId: permit.id, actorId: hse.id, action: "APPROVED" },
+      ],
+    });
+  }
+
+  // SOS heat-exhaustion incident, 1m40s (100s) response (spec §13).
+  const raisedAt = new Date("2026-06-18T11:20:00Z");
+  await prisma.sosAlert.upsert({
+    where: { id: "sos-heat-1" },
+    update: {},
+    create: {
+      id: "sos-heat-1",
+      projectId: project.id,
+      zoneId: "zone-2",
+      raisedById: foreman.id,
+      raisedAt,
+      respondedById: hse.id,
+      respondedAt: new Date(raisedAt.getTime() + 100_000),
+      responseSeconds: 100,
+      resolvedAt: new Date(raisedAt.getTime() + 600_000),
+      status: SosStatus.RESOLVED,
+      note: "Heat exhaustion; worker rehydrated and rested.",
+    },
+  });
+  await prisma.incident.upsert({
+    where: { id: "inc-heat-1" },
+    update: {},
+    create: {
+      id: "inc-heat-1",
+      projectId: project.id,
+      zoneId: "zone-2",
+      type: IncidentType.FIRST_AID,
+      description: "Heat exhaustion, Zone 2 — first aid administered.",
+      occurredAt: raisedAt,
+      responseSeconds: 100,
+      reportedById: hse.id,
+    },
+  });
+
+  // 41 June observations, 34 closed (spec §13) — incl. a harness observation.
+  const obsExisting = await prisma.observation.count({ where: { projectId: project.id } });
+  if (obsExisting === 0) {
+    const rows = Array.from({ length: 41 }, (_, i) => {
+      const n = i + 1;
+      return {
+        projectId: project.id,
+        zoneId: ["zone-1", "zone-2", "zone-4", "zone-5"][i % 4]!,
+        number: `OBS-${String(n).padStart(4, "0")}`,
+        type:
+          n === 1
+            ? ObservationType.UNSAFE_ACT
+            : (["UNSAFE_CONDITION", "UNSAFE_ACT", "NEAR_MISS"][i % 3] as ObservationType),
+        severity: (["LOW", "MEDIUM", "HIGH"][i % 3] as Severity),
+        description:
+          n === 1 ? "Worker at height without a safety harness." : `Observation ${n}`,
+        raisedById: foreman.id,
+        status: i < 34 ? ObservationStatus.CLOSED : ObservationStatus.OPEN,
+        closedAt: i < 34 ? new Date("2026-06-28T09:00:00Z") : null,
+      };
+    });
+    await prisma.observation.createMany({ data: rows });
+  }
+
   console.log(
-    "[seed:demo] ready: orgs, users, project Package 2 (zones 1/2/4/5), crew, tasks for أبو علي.",
+    "[seed:demo] ready: Package 2, permit HW-118 (no fire watch), SOS heat-exhaustion (100s), 41 observations (34 closed).",
   );
 }
 
