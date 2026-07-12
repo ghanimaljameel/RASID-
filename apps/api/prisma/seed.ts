@@ -11,6 +11,8 @@
  *   FOREMAN      phone +9647701111111        pin 123456   (أبو علي)
  */
 import {
+  DocumentCategory,
+  DocumentStatus,
   IncidentType,
   ObservationStatus,
   ObservationType,
@@ -18,6 +20,7 @@ import {
   PermitType,
   PrismaClient,
   Role,
+  RfiStatus,
   Severity,
   SosStatus,
 } from "@prisma/client";
@@ -334,8 +337,56 @@ async function main() {
     });
   }
 
+  // Document management (spec §13): a folder, 214 documents, 3 overdue RFIs.
+  const folder = await prisma.documentFolder.upsert({
+    where: { id: "folder-drawings" },
+    update: {},
+    create: {
+      id: "folder-drawings",
+      projectId: project.id,
+      name: "Drawings",
+      nameAr: "المخططات",
+      createdById: enteredById,
+    },
+  });
+  const docCount = await prisma.document.count({ where: { projectId: project.id } });
+  if (docCount === 0) {
+    const cats = Object.values(DocumentCategory);
+    const docs = Array.from({ length: 214 }, (_, i) => {
+      const n = i + 1;
+      return {
+        projectId: project.id,
+        folderId: folder.id,
+        number: `DOC-${String(n).padStart(4, "0")}`,
+        title: `Package 2 document ${n}`,
+        category: cats[i % cats.length]!,
+        status:
+          i % 9 === 0
+            ? DocumentStatus.IN_REVIEW
+            : i % 13 === 0
+              ? DocumentStatus.DRAFT
+              : DocumentStatus.APPROVED,
+        createdById: enteredById,
+      };
+    });
+    await prisma.document.createMany({ data: docs });
+  }
+
+  const rfiCount = await prisma.rfi.count({ where: { projectId: project.id } });
+  if (rfiCount === 0) {
+    const past = (days: number) => new Date(Date.now() - days * 86400000);
+    await prisma.rfi.createMany({
+      data: [
+        { projectId: project.id, number: "RFI-0001", question: "Rebar spec clarification, grid C?", raisedById: hse.id, dueAt: past(5), status: RfiStatus.OPEN },
+        { projectId: project.id, number: "RFI-0002", question: "Waterproofing detail at Zone 2 wall?", raisedById: hse.id, dueAt: past(3), status: RfiStatus.OPEN },
+        { projectId: project.id, number: "RFI-0003", question: "Confirm concrete mix for slab L3?", raisedById: hse.id, dueAt: past(1), status: RfiStatus.OPEN },
+        { projectId: project.id, number: "RFI-0004", question: "MEP routing above ceiling?", raisedById: hse.id, answer: "Follow drawing M-204 rev B.", answeredAt: past(2), status: RfiStatus.ANSWERED },
+      ],
+    });
+  }
+
   console.log(
-    "[seed:demo] ready: Package 2 + earned-value (zones 1/2/4/5), HW-118, SOS (100s), 41 observations.",
+    "[seed:demo] ready: Package 2 + earned-value, HW-118, SOS, 41 obs, 214 docs, 3 overdue RFIs.",
   );
 }
 

@@ -255,7 +255,8 @@ model Project {
   inspections   Inspection[]
   ncrs          Ncr[]
   progress      ProgressEntry[]
-  documents     Document[]
+  documents      Document[]
+  documentFolders DocumentFolder[]
   rfis          Rfi[]
   reportRuns    ReportRun[]
   wearableEvents WearableEvent[]
@@ -589,6 +590,24 @@ model ProgressEntry {
 // Documents & RFIs
 // ---------------------------------------------------------------------------
 
+model DocumentFolder {
+  id          String   @id @default(uuid())
+  projectId   String
+  name        String
+  nameAr      String
+  parentId    String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  project   Project          @relation(fields: [projectId], references: [id])
+  parent    DocumentFolder?  @relation("FolderTree", fields: [parentId], references: [id])
+  children  DocumentFolder[] @relation("FolderTree")
+  documents Document[]
+
+  @@index([projectId])
+  @@map("document_folders")
+}
+
 model Document {
   id               String           @id @default(uuid())
   projectId        String
@@ -600,12 +619,15 @@ model Document {
   status           DocumentStatus   @default(DRAFT)
   createdById      String
   createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt @default(now())
 
   project      Project           @relation(fields: [projectId], references: [id])
+  folder       DocumentFolder?   @relation(fields: [folderId], references: [id])
   versions     DocumentVersion[]
   approvalFlow ApprovalFlow?
 
   @@index([projectId])
+  @@index([projectId, title])
   @@map("documents")
 }
 

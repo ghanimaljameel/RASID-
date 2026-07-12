@@ -125,6 +125,23 @@ export interface SosRow {
   raisedAt: string;
   responseSeconds?: number | null;
 }
+export interface DocumentRow {
+  id: string;
+  number?: string | null;
+  title: string;
+  category: string;
+  status: string;
+  updatedAt: string;
+}
+export interface RfiRow {
+  id: string;
+  number: string;
+  question: string;
+  status: string;
+  dueAt?: string | null;
+  answer?: string | null;
+  overdue: boolean;
+}
 
 export const api = {
   login: (email: string, password: string) =>
@@ -139,6 +156,11 @@ export const api = {
     request<EarnedValue>(`/projects/${id}/earned-value${period ? `?period=${period}` : ""}`),
   observations: (id: string) => request<ObservationRow[]>(`/projects/${id}/observations`),
   sos: (id: string) => request<SosRow[]>(`/projects/${id}/sos`),
+  documents: (id: string, search?: string) =>
+    request<DocumentRow[]>(
+      `/projects/${id}/documents${search ? `?search=${encodeURIComponent(search)}` : ""}`,
+    ),
+  rfis: (id: string) => request<RfiRow[]>(`/projects/${id}/rfis`),
   logs: (projectId: string, status?: string) =>
     request<DailyLogSummary[]>(
       `/projects/${projectId}/daily-logs${status ? `?status=${status}` : ""}`,

@@ -212,3 +212,22 @@ interpretation, record it here, and continue.
   tokens, tabular-nums. The dashboard reads the seeded `2026-06` period so the
   demo numbers (workers 1,247; per-zone LEI; 1m40s response) render from live
   API data.
+
+## M7 — DMS & RFIs
+
+- **2026-07-11** — M7 — **Added a `DocumentFolder` model** (self-referencing tree)
+  — the spec's `Document.folderId` implied it. Documents get `updatedAt` for
+  search ordering.
+- **2026-07-11** — M7 — **Documents carry versions;** create makes v1 and sets
+  `currentVersionId`; a new version resets status to DRAFT (re-approval) and
+  becomes current. Read presigns the current version's download URL.
+- **2026-07-11** — M7 — **Search is `ILIKE`-contains on title/number** (Prisma
+  `contains`, insensitive) rather than a Postgres tsvector — adequate for the
+  register; a full-text index can be added under load.
+- **2026-07-11** — M7 — **Ordered approval flow.** `ApprovalFlow.steps` is an
+  ordered `userId[]`; only the current-step approver may act (SUPER_ADMIN may
+  override); each action appends to `events`. Final approval → document
+  APPROVED; reject → back to DRAFT. The Prisma audit extension records every
+  mutation, so the flow has a claim-grade trail (§5).
+- **2026-07-11** — M7 — **RFI overdue is computed** (`status=OPEN && dueAt < now`)
+  and returned as an `overdue` flag; numbers auto as `RFI-####`.
