@@ -63,11 +63,14 @@ export default function DashboardPage({ params }: { params: { id: string } }) {
           <h1 className="text-2xl font-bold text-navy">{project?.nameAr ?? "…"}</h1>
         </div>
         <div className="flex gap-4">
+          <Link href={`/projects/${id}/reports`} className="text-sm text-gold">
+            التقارير ←
+          </Link>
           <Link href={`/projects/${id}/documents`} className="text-sm text-gold">
             المستندات ←
           </Link>
           <Link href={`/projects/${id}/logs`} className="text-sm text-gold">
-            التقارير اليومية ←
+            اليومية ←
           </Link>
         </div>
       </header>

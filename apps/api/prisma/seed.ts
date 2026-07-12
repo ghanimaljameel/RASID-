@@ -164,6 +164,20 @@ async function main() {
     });
   }
 
+  await prisma.user.upsert({
+    where: { phone: "+9647700000004" },
+    update: {},
+    create: {
+      orgId: karbala.id,
+      role: Role.OWNER_VIEWER,
+      fullName: "Owner Viewer",
+      fullNameAr: "مالك مُطّلع",
+      phone: "+9647700000004",
+      email: "viewer@karbala.iq",
+      passwordHash: await hash("viewer12"),
+    },
+  });
+
   const hse = await prisma.user.upsert({
     where: { phone: "+9647700000003" },
     update: {},

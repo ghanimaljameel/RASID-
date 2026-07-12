@@ -25,6 +25,7 @@ import { InsightsModule } from "./insights/insights.module";
 import { ProgressModule } from "./progress/progress.module";
 import { DocumentsModule } from "./documents/documents.module";
 import { RfisModule } from "./rfis/rfis.module";
+import { ReportsModule } from "./reports/reports.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 import { RequestContextInterceptor } from "./common/interceptors/request-context.interceptor";
@@ -55,6 +56,7 @@ import { RequestContextInterceptor } from "./common/interceptors/request-context
     ProgressModule,
     DocumentsModule,
     RfisModule,
+    ReportsModule,
     SyncModule,
   ],
   providers: [

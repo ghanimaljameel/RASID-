@@ -142,6 +142,13 @@ export interface RfiRow {
   answer?: string | null;
   overdue: boolean;
 }
+export interface ReportRunRow {
+  id: string;
+  period: string;
+  createdAt: string;
+  docxFileId?: string | null;
+  pdfFileId?: string | null;
+}
 
 export const api = {
   login: (email: string, password: string) =>
@@ -161,6 +168,16 @@ export const api = {
       `/projects/${id}/documents${search ? `?search=${encodeURIComponent(search)}` : ""}`,
     ),
   rfis: (id: string) => request<RfiRow[]>(`/projects/${id}/rfis`),
+  reports: (id: string) => request<ReportRunRow[]>(`/projects/${id}/reports`),
+  generateReport: (id: string, period: string) =>
+    request<ReportRunRow>(`/projects/${id}/reports/monthly?period=${period}`, {
+      method: "POST",
+      body: {},
+    }),
+  report: (id: string) =>
+    request<ReportRunRow & { docxUrl: string | null; pdfUrl: string | null }>(
+      `/reports/${id}`,
+    ),
   logs: (projectId: string, status?: string) =>
     request<DailyLogSummary[]>(
       `/projects/${projectId}/daily-logs${status ? `?status=${status}` : ""}`,
