@@ -311,3 +311,27 @@ interpretation, record it here, and continue.
   stack (`infra/Caddyfile`), ports 80/443 only. The actual staging VPS deploy is
   an operator step — this sandbox has no public host — but every artifact it
   needs (compose, Caddyfile, backup.sh, runbook, smoke gate) is in `infra/`.
+
+## Post-M10 — §12 sockets completed
+
+- **2026-07-14** — §12 — **STT socket.** `SttProvider.transcribe(audioUrl,
+  langHint) → {text, confidence, lang?} | null` with two bindings chosen by
+  env: `HttpSttProvider` (generic commercial-API adapter via `STT_API_URL` /
+  `STT_API_KEY`) or `NullSttProvider`. Voice notes API: `POST /voice-notes`
+  (register uploaded audio → transcribe immediately), `POST /stt/transcribe`
+  (re-run, §6), `GET /voice-notes/:id` (playable pre-signed audio URL). A null
+  transcription marks the note FAILED but the audio remains attached — the
+  audio is the record, the transcript is convenience (spec §7). Tenant access
+  is checked through the owning entity's project.
+- **2026-07-14** — §12 — **Wearables ingestion contract.** `POST
+  /ingest/wearables` accepts the §12 payload plus `projectId` (device→project
+  mapping doesn't exist until the hardware phase) and stores the raw body in
+  `WearableEvent`; 202, no processing. JWT-guarded for now; a device-key scheme
+  arrives with real devices.
+- **2026-07-14** — §12 — **ProgressVerifier socket.** `verify(zoneId, photos[],
+  manualPct) → {pct, confidence, method}` behind `PROGRESS_VERIFIER`;
+  `ManualProgressVerifier` passes the engineer's figure through (confidence 1,
+  MANUAL). `ProgressService.create` now routes through it, so a CV verifier is
+  a binding swap. Seed adds the §13 harness-observation Arabic voice note
+  (`vn-harness`, transcript DONE). Field-side mic recording (expo-av) is
+  device-dependent and deferred with the same rationale as FCM device tokens.

@@ -3,11 +3,12 @@ import {
   Inject,
   Injectable,
 } from "@nestjs/common";
-import { ObservationStatus, PermitStatus, ProgressMethod, Severity } from "@prisma/client";
+import { ObservationStatus, PermitStatus, Severity } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ProjectsService } from "../projects/projects.service";
 import { FilesService } from "../files/files.service";
 import { INSIGHT_PROVIDER, type InsightProvider } from "../insights/insight.types";
+import { PROGRESS_VERIFIER, type ProgressVerifier } from "./progress-verifier";
 import type { AuthUser } from "../common/auth-user";
 import { CreateProgressDto } from "./dto/progress.dto";
 import { periodBounds, zoneDeltas } from "./earned-value";
@@ -19,6 +20,7 @@ export class ProgressService {
     private readonly projects: ProjectsService,
     private readonly files: FilesService,
     @Inject(INSIGHT_PROVIDER) private readonly insights: InsightProvider,
+    @Inject(PROGRESS_VERIFIER) private readonly verifier: ProgressVerifier,
   ) {}
 
   async create(actor: AuthUser, projectId: string, dto: CreateProgressDto) {
@@ -28,14 +30,16 @@ export class ProgressService {
       const file = await this.files.register(actor, ev);
       evidenceIds.push(file.id);
     }
+    // §12 socket: MANUAL pass-through now; a CV verifier plugs in here later.
+    const verified = await this.verifier.verify(dto.zoneId, evidenceIds, dto.verifiedPct);
     return this.prisma.db.progressEntry.create({
       data: {
         projectId,
         zoneId: dto.zoneId,
         date: new Date(dto.date),
         plannedPct: dto.plannedPct,
-        verifiedPct: dto.verifiedPct,
-        method: ProgressMethod.MANUAL,
+        verifiedPct: verified.pct,
+        method: verified.method,
         enteredById: actor.userId,
         evidencePhotoIds: evidenceIds,
         note: dto.note,

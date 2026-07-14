@@ -416,6 +416,45 @@ async function main() {
     });
   }
 
+  // §13: the harness observation carries an Arabic voice-note record. The
+  // audio object is a placeholder key; transcript + playable-record semantics
+  // are what the demo shows.
+  const harnessObs = await prisma.observation.findFirst({
+    where: { projectId: project.id, number: "OBS-0001" },
+  });
+  if (harnessObs && !harnessObs.voiceNoteId) {
+    const audioFile = await prisma.file.upsert({
+      where: { id: "file-vn-harness" },
+      update: {},
+      create: {
+        id: "file-vn-harness",
+        orgId: karbala.id,
+        key: `${karbala.id}/demo/vn-harness.m4a`,
+        mime: "audio/m4a",
+        sizeBytes: 48213,
+        uploadedById: foreman.id,
+      },
+    });
+    const vn = await prisma.voiceNote.upsert({
+      where: { id: "vn-harness" },
+      update: {},
+      create: {
+        id: "vn-harness",
+        ownerType: "OBSERVATION",
+        ownerId: harnessObs.id,
+        fileId: audioFile.id,
+        durationSec: 14,
+        transcript: "عامل يشتغل على السقالة بدون حزام أمان، لازم يوقف الشغل فوراً.",
+        transcriptLang: "ar",
+        sttStatus: "DONE",
+      },
+    });
+    await prisma.observation.update({
+      where: { id: harnessObs.id },
+      data: { voiceNoteId: vn.id },
+    });
+  }
+
   // Quality (spec §13): 58 inspections — 52 passed, 6 failed with NCRs.
   const inspCount = await prisma.inspection.count({ where: { projectId: project.id } });
   if (inspCount === 0) {

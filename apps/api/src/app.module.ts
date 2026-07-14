@@ -28,6 +28,8 @@ import { DocumentsModule } from "./documents/documents.module";
 import { RfisModule } from "./rfis/rfis.module";
 import { ReportsModule } from "./reports/reports.module";
 import { QualityModule } from "./quality/quality.module";
+import { VoiceNotesModule } from "./voice-notes/voice-notes.module";
+import { IngestModule } from "./ingest/ingest.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 import { RequestContextInterceptor } from "./common/interceptors/request-context.interceptor";
@@ -62,6 +64,8 @@ import { RequestContextInterceptor } from "./common/interceptors/request-context
     RfisModule,
     ReportsModule,
     QualityModule,
+    VoiceNotesModule,
+    IngestModule,
     SyncModule,
   ],
   providers: [
