@@ -1,0 +1,16 @@
+# RASID staging/production reverse proxy — automatic TLS via Let's Encrypt.
+# Replace rasid.example.iq with your domain(s); Caddy provisions certificates
+# automatically (spec §10: all traffic TLS).
+
+owner.rasid.example.iq {
+	reverse_proxy owner:3000
+}
+
+admin.rasid.example.iq {
+	reverse_proxy admin:3002
+}
+
+api.rasid.example.iq {
+	# WebSockets (socket.io) proxy transparently.
+	reverse_proxy api:3001
+}

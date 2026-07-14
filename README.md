@@ -61,6 +61,13 @@ pnpm dev
 
 ## Build milestones
 
-Built strictly in sequence per the spec (§11). **M0 — Skeleton** is the current
-foundation: monorepo, Docker Compose, NestJS + Prisma, Next.js apps, Expo app,
-shared packages, and CI.
+Built strictly in sequence per the spec (§11). **All milestones M0–M10 are
+complete**: auth & tenancy, project core, daily logs & photos, offline sync,
+permits & safety (HW-118 fire-watch rule), attendance/progress/earned value,
+DMS & RFIs, the monthly reporting engine, notifications & dark mode, and
+hardening (rate-limited auth, encrypted backups, TLS runbook, CI smoke suite,
+100k-row load test: summary p95 8 ms).
+
+Per-milestone rationale lives in [`DECISIONS.md`](./DECISIONS.md); deployment
+in [`infra/deploy.md`](./infra/deploy.md); post-deploy verification via
+`node tools/smoke/smoke.mjs <api-url>`.

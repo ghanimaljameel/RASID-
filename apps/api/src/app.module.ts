@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { ThrottlerModule } from "@nestjs/throttler";
 import { PrismaModule } from "./prisma/prisma.module";
 import { HealthModule } from "./health/health.module";
 import { AuthModule } from "./auth/auth.module";
@@ -26,6 +27,7 @@ import { ProgressModule } from "./progress/progress.module";
 import { DocumentsModule } from "./documents/documents.module";
 import { RfisModule } from "./rfis/rfis.module";
 import { ReportsModule } from "./reports/reports.module";
+import { QualityModule } from "./quality/quality.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 import { RequestContextInterceptor } from "./common/interceptors/request-context.interceptor";
@@ -33,6 +35,8 @@ import { RequestContextInterceptor } from "./common/interceptors/request-context
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    // Storage for the auth rate-limit guard (applied on AuthController only).
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]),
     PrismaModule,
     AuthModule,
     HealthModule,
@@ -57,6 +61,7 @@ import { RequestContextInterceptor } from "./common/interceptors/request-context
     DocumentsModule,
     RfisModule,
     ReportsModule,
+    QualityModule,
     SyncModule,
   ],
   providers: [

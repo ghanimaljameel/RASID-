@@ -13,6 +13,8 @@
 import {
   DocumentCategory,
   DocumentStatus,
+  InspectionStatus,
+  NcrStatus,
   IncidentType,
   ObservationStatus,
   ObservationType,
@@ -192,11 +194,26 @@ async function main() {
     },
   });
 
+  // Dedicated fire-watch user with NO attendance rows — keeps the HW-118
+  // violation story intact even though أبو علي has attendance today (M6 KPIs).
+  const fireWatch = await prisma.user.upsert({
+    where: { phone: "+9647702222222" },
+    update: {},
+    create: {
+      orgId: karbala.id,
+      role: Role.FOREMAN,
+      fullName: "Karim (fire watch)",
+      fullNameAr: "كريم (مراقب الحريق)",
+      phone: "+9647702222222",
+      pinHash: await hash("222222"),
+    },
+  });
+
   // Permit HW-118 — hot work in Zone 4 with a fire watch assigned but NO
   // attendance today, so activation trips the fire-watch rule (spec §13).
   const permit = await prisma.permit.upsert({
     where: { id: "permit-hw-118" },
-    update: {},
+    update: { fireWatchUserId: fireWatch.id },
     create: {
       id: "permit-hw-118",
       projectId: project.id,
@@ -206,7 +223,7 @@ async function main() {
       description: "Welding of steel brackets, grid C, level 3.",
       requestedById: foreman.id,
       status: PermitStatus.APPROVED,
-      fireWatchUserId: foreman.id,
+      fireWatchUserId: fireWatch.id,
       approvedById: hse.id,
     },
   });
@@ -399,8 +416,44 @@ async function main() {
     });
   }
 
+  // Quality (spec §13): 58 inspections — 52 passed, 6 failed with NCRs.
+  const inspCount = await prisma.inspection.count({ where: { projectId: project.id } });
+  if (inspCount === 0) {
+    const zoneIds = ["zone-1", "zone-2", "zone-4", "zone-5"];
+    for (let i = 0; i < 58; i++) {
+      const failed = i >= 52;
+      const insp = await prisma.inspection.create({
+        data: {
+          projectId: project.id,
+          zoneId: zoneIds[i % 4]!,
+          number: `INS-${String(i + 1).padStart(4, "0")}`,
+          title: `ITP inspection ${i + 1}`,
+          itpRef: `ITP-${(i % 9) + 1}`,
+          scheduledFor: new Date(Date.UTC(2026, 5, (i % 28) + 1)),
+          inspectorId: hse.id,
+          status: failed ? InspectionStatus.FAILED : InspectionStatus.PASSED,
+          result: {},
+        },
+      });
+      if (failed) {
+        await prisma.ncr.create({
+          data: {
+            projectId: project.id,
+            zoneId: insp.zoneId,
+            number: `NCR-${String(i - 51).padStart(4, "0")}`,
+            inspectionId: insp.id,
+            description: `Non-conformance found during ${insp.number}.`,
+            severity: Severity.MEDIUM,
+            raisedById: hse.id,
+            status: NcrStatus.OPEN,
+          },
+        });
+      }
+    }
+  }
+
   console.log(
-    "[seed:demo] ready: Package 2 + earned-value, HW-118, SOS, 41 obs, 214 docs, 3 overdue RFIs.",
+    "[seed:demo] ready: Package 2 + earned-value, HW-118, SOS, 41 obs, 58 inspections (6 NCRs), 214 docs, 3 overdue RFIs.",
   );
 }
 

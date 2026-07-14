@@ -1,5 +1,6 @@
-import { Body, Controller, Get, HttpCode, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ThrottlerGuard } from "@nestjs/throttler";
 import { AuthService, TokenBundle } from "./auth.service";
 import { FieldLoginDto, LoginDto, RefreshDto } from "./dto/login.dto";
 import { Public } from "../common/decorators/public.decorator";
@@ -8,6 +9,7 @@ import type { AuthUser } from "../common/auth-user";
 
 @ApiTags("auth")
 @Controller("auth")
+@UseGuards(ThrottlerGuard) // rate-limit auth (spec §10): 10 req/min per IP
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 

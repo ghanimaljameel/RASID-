@@ -276,3 +276,38 @@ interpretation, record it here, and continue.
 - **2026-07-12** — M9 — **Dark mode is class-strategy** (`.dark` on `<html>`,
   persisted in localStorage via a ThemeToggle) per the preset's `darkMode:
   "class"`; surfaces invert to navy variants, gold accent retained (spec §3).
+
+## M10 — Hardening & deploy
+
+- **2026-07-12** — M10 — **Quality module landed here.** Inspections (schedule/
+  pass/fail, auto-NCR on fail) and NCR close weren't named in any earlier
+  milestone but §13's seed and the §8.5 report need them; M10's "seed script
+  final" was the natural home. Seed now includes 58 inspections (52 passed) and
+  6 NCRs — §13 is complete.
+- **2026-07-12** — M10 — **Seed fix: dedicated fire-watch user.** M6's
+  "workers on site today" attendance made أبو علي present in Zone 4, which
+  would have satisfied HW-118's fire-watch check and killed the demo story.
+  HW-118's fire watch is now كريم (+9647702222222, PIN 222222), who has no
+  attendance rows — the violation reproduces on every fresh seed (smoke-tested).
+- **2026-07-12** — M10 — **Auth rate limiting** via `@nestjs/throttler`,
+  applied on the auth controller only (10 req/min/IP per route) so API traffic
+  and the load tests are unaffected (spec §10 "rate-limit auth"). Verified: 429
+  after the window fills.
+- **2026-07-12** — M10 — **Load test recorded.** With 100,008 attendance rows:
+  `GET /projects/:id/summary` p50 4.7 ms / **p95 8.1 ms** (budget 500 ms),
+  `manhours` p95 7.0 ms, `earned-value` p95 7.4 ms (local Postgres 16, warm).
+  The `attendance(projectId, date)` / `(projectId, zoneId, date)` indexes carry
+  the aggregations.
+- **2026-07-12** — M10 — **Smoke suite is the committed e2e** (`tools/smoke/
+  smoke.mjs`, dependency-free Node): health, both logins + bad-PIN, cross-tenant
+  404, sync idempotency, log lifecycle, fire-watch violation, Zone 4 LEI,
+  notification center. Runs in CI against a Postgres service (`smoke` job) and
+  post-deploy per the runbook. Browser-level e2e remains ad hoc (Playwright
+  scripts used during milestones) — promoting them to CI needs the web apps
+  built in CI, deferred.
+- **2026-07-12** — M10 — **Backups:** `infra/backup.sh` (pg_dump → gzip →
+  openssl AES-256, retention window), cron'd per the runbook; restore command
+  documented and required quarterly. **TLS:** Caddy in front of the compose
+  stack (`infra/Caddyfile`), ports 80/443 only. The actual staging VPS deploy is
+  an operator step — this sandbox has no public host — but every artifact it
+  needs (compose, Caddyfile, backup.sh, runbook, smoke gate) is in `infra/`.
