@@ -26,5 +26,97 @@
   },
   "health": {
     "ok": "النظام يعمل"
+  },
+  "login": {
+    "title": "تسجيل دخول الميدان",
+    "phone": "رقم الهاتف",
+    "pin": "الرمز السري (6 أرقام)",
+    "submit": "دخول",
+    "invalid": "رقم الهاتف أو الرمز غير صحيح",
+    "failed": "تعذّر تسجيل الدخول. تحقق من الاتصال."
+  },
+  "home": {
+    "greeting": "مرحباً {{name}}",
+    "tasksToday": "لديك {{count}} مهمة اليوم",
+    "open": "مفتوحة",
+    "completed": "منجزة",
+    "complete": "إنجاز",
+    "completeTitle": "تأكيد إنجاز المهمة",
+    "completeFailed": "تعذّر إنجاز المهمة",
+    "tapDone": "اضغط للإنجاز",
+    "logout": "خروج",
+    "noTasks": "لا توجد مهام"
+  },
+  "status": {
+    "OPEN": "مفتوحة",
+    "DONE": "منجزة",
+    "VERIFIED": "مدققة",
+    "DRAFT": "مسودة",
+    "SUBMITTED": "مُرسلة",
+    "APPROVED": "معتمدة",
+    "RETURNED": "مُعادة"
+  },
+  "sync": {
+    "queued": "{{count}} بانتظار المزامنة"
+  },
+  "safety": {
+    "sosHold": "اضغط مطولاً 1.5 ثانية",
+    "sosSent": "تم إرسال نداء الاستغاثة",
+    "observation": "بلاغ ملاحظة",
+    "type": "النوع",
+    "severity": "الخطورة",
+    "description": "الوصف",
+    "report": "إرسال البلاغ",
+    "reported": "تم إرسال البلاغ"
+  },
+  "obsType": {
+    "UNSAFE_CONDITION": "حالة غير آمنة",
+    "UNSAFE_ACT": "تصرف غير آمن",
+    "NEAR_MISS": "حادث وشيك"
+  },
+  "severity": {
+    "LOW": "منخفضة",
+    "MEDIUM": "متوسطة",
+    "HIGH": "عالية"
+  },
+  "permitType": {
+    "HOT_WORK": "عمل ساخن",
+    "LIFTING": "رفع",
+    "CONFINED_SPACE": "حيز ضيق",
+    "EXCAVATION": "حفر",
+    "WORK_AT_HEIGHT": "عمل على ارتفاع"
+  },
+  "permitStatus": {
+    "REQUESTED": "مطلوب",
+    "APPROVED": "معتمد",
+    "ACTIVE": "فعّال",
+    "HELD": "معلّق",
+    "CLOSED": "مغلق",
+    "REJECTED": "مرفوض"
+  },
+  "permits": {
+    "newRequest": "طلب تصريح جديد",
+    "description": "وصف العمل",
+    "request": "تقديم الطلب",
+    "requested": "تم تقديم الطلب",
+    "myPermits": "تصاريحي",
+    "none": "لا توجد تصاريح"
+  },
+  "dailyLog": {
+    "title": "التقرير اليومي",
+    "project": "المشروع",
+    "zone": "المنطقة",
+    "headcount": "عدد العمال",
+    "workDone": "العمل المنجز",
+    "workDonePlaceholder": "صف العمل المنجز اليوم…",
+    "addPhoto": "إضافة صورة",
+    "photos": "{{count}} صورة",
+    "saveDraft": "حفظ كمسودة",
+    "submit": "إرسال",
+    "saved": "تم حفظ المسودة",
+    "submitted": "تم إرسال التقرير",
+    "error": "حدث خطأ",
+    "photoFailed": "تعذّر رفع الصورة",
+    "returnedReason": "سبب الإعادة"
   }
 }

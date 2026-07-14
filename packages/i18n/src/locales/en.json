@@ -26,5 +26,97 @@
   },
   "health": {
     "ok": "System operational"
+  },
+  "login": {
+    "title": "Field sign-in",
+    "phone": "Phone number",
+    "pin": "PIN (6 digits)",
+    "submit": "Sign in",
+    "invalid": "Invalid phone number or PIN",
+    "failed": "Sign-in failed. Check your connection."
+  },
+  "home": {
+    "greeting": "Hello {{name}}",
+    "tasksToday": "You have {{count}} tasks today",
+    "open": "Open",
+    "completed": "Completed",
+    "complete": "Complete",
+    "completeTitle": "Confirm task completion",
+    "completeFailed": "Could not complete the task",
+    "tapDone": "Tap to complete",
+    "logout": "Log out",
+    "noTasks": "No tasks"
+  },
+  "status": {
+    "OPEN": "Open",
+    "DONE": "Done",
+    "VERIFIED": "Verified",
+    "DRAFT": "Draft",
+    "SUBMITTED": "Submitted",
+    "APPROVED": "Approved",
+    "RETURNED": "Returned"
+  },
+  "sync": {
+    "queued": "{{count}} queued"
+  },
+  "safety": {
+    "sosHold": "Long-press 1.5s",
+    "sosSent": "SOS sent",
+    "observation": "Report observation",
+    "type": "Type",
+    "severity": "Severity",
+    "description": "Description",
+    "report": "Submit report",
+    "reported": "Report submitted"
+  },
+  "obsType": {
+    "UNSAFE_CONDITION": "Unsafe condition",
+    "UNSAFE_ACT": "Unsafe act",
+    "NEAR_MISS": "Near miss"
+  },
+  "severity": {
+    "LOW": "Low",
+    "MEDIUM": "Medium",
+    "HIGH": "High"
+  },
+  "permitType": {
+    "HOT_WORK": "Hot work",
+    "LIFTING": "Lifting",
+    "CONFINED_SPACE": "Confined space",
+    "EXCAVATION": "Excavation",
+    "WORK_AT_HEIGHT": "Work at height"
+  },
+  "permitStatus": {
+    "REQUESTED": "Requested",
+    "APPROVED": "Approved",
+    "ACTIVE": "Active",
+    "HELD": "Held",
+    "CLOSED": "Closed",
+    "REJECTED": "Rejected"
+  },
+  "permits": {
+    "newRequest": "New permit request",
+    "description": "Work description",
+    "request": "Submit request",
+    "requested": "Request submitted",
+    "myPermits": "My permits",
+    "none": "No permits"
+  },
+  "dailyLog": {
+    "title": "Daily Log",
+    "project": "Project",
+    "zone": "Zone",
+    "headcount": "Headcount",
+    "workDone": "Work done",
+    "workDonePlaceholder": "Describe today's work…",
+    "addPhoto": "Add photo",
+    "photos": "{{count}} photos",
+    "saveDraft": "Save draft",
+    "submit": "Submit",
+    "saved": "Draft saved",
+    "submitted": "Log submitted",
+    "error": "Something went wrong",
+    "photoFailed": "Photo upload failed",
+    "returnedReason": "Return reason"
   }
 }

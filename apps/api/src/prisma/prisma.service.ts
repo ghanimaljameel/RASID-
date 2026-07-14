@@ -1,10 +1,12 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
+import { auditExtension } from "./audit.extension";
 
 /**
- * Prisma client wrapper. Connects on module init and disconnects on shutdown.
- * Audit-log and tenant-scoping middleware attach here in later milestones
- * (spec §4, §5) — kept as the single DB entry point.
+ * Prisma access. Extends PrismaClient for lifecycle + raw queries; `db` is the
+ * audited client (see audit.extension) and is the interface application code
+ * should use for model reads/writes so every mutation is recorded (spec §5).
+ * Tenant-scoping helpers live in TenantService (spec §4).
  */
 @Injectable()
 export class PrismaService
@@ -12,6 +14,9 @@ export class PrismaService
   implements OnModuleInit, OnModuleDestroy
 {
   private readonly logger = new Logger(PrismaService.name);
+
+  /** Audited client — use this for all model operations. */
+  readonly db = this.$extends(auditExtension(this));
 
   async onModuleInit(): Promise<void> {
     // Don't crash-loop the API when the DB is briefly unreachable; the
