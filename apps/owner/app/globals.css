@@ -11,3 +11,9 @@ body {
   color: theme("colors.navy.dark");
   font-family: theme("fontFamily.sans");
 }
+
+/* Dark mode (class strategy — spec §3: invert surfaces, keep gold accent). */
+.dark body {
+  background-color: #0e1f3d;
+  color: #e8edf6;
+}

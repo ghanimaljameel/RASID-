@@ -211,6 +211,14 @@ export const api = {
     return request<PermitDetail>(`/permits/${id}`, { token });
   },
 
+  registerFcmToken(token: string, fcmToken: string) {
+    return request<void>("/notifications/fcm-token", {
+      method: "POST",
+      token,
+      body: { token: fcmToken },
+    });
+  },
+
   syncPush(token: string, ops: unknown[]) {
     return request<{ results: unknown[] }>("/sync/push", {
       method: "POST",

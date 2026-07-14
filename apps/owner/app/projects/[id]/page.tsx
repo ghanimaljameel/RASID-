@@ -11,6 +11,7 @@ import {
   type Summary,
 } from "../../../lib/api";
 import { useRequireAuth } from "../../../lib/useRequireAuth";
+import { ThemeToggle } from "../../../components/ThemeToggle";
 
 // Demo month — the seeded earned-value period (spec §13).
 const PERIOD = "2026-06";
@@ -60,18 +61,24 @@ export default function DashboardPage({ params }: { params: { id: string } }) {
           <Link href="/" className="text-sm text-gold">
             ← المشاريع
           </Link>
-          <h1 className="text-2xl font-bold text-navy">{project?.nameAr ?? "…"}</h1>
+          <h1 className="text-2xl font-bold text-navy dark:text-white">
+            {project?.nameAr ?? "…"}
+          </h1>
         </div>
-        <div className="flex gap-4">
+        <div className="flex items-center gap-4">
+          <Link href="/notifications" className="text-sm text-gold">
+            الإشعارات
+          </Link>
           <Link href={`/projects/${id}/reports`} className="text-sm text-gold">
-            التقارير ←
+            التقارير
           </Link>
           <Link href={`/projects/${id}/documents`} className="text-sm text-gold">
-            المستندات ←
+            المستندات
           </Link>
           <Link href={`/projects/${id}/logs`} className="text-sm text-gold">
-            اليومية ←
+            اليومية
           </Link>
+          <ThemeToggle />
         </div>
       </header>
 
@@ -98,12 +105,12 @@ export default function DashboardPage({ params }: { params: { id: string } }) {
       </section>
 
       {/* Zones — verified vs planned */}
-      <h2 className="mb-3 text-sm font-semibold text-navy">المناطق — الإنجاز</h2>
+      <h2 className="mb-3 text-sm font-semibold text-navy dark:text-white">المناطق — الإنجاز</h2>
       <section className="mb-8 space-y-3">
         {ev?.zones.map((z) => (
-          <div key={z.zoneId} className="rounded-card bg-white p-4 shadow-sm">
+          <div key={z.zoneId} className="rounded-card bg-white p-4 shadow-sm dark:bg-navy-dark">
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-semibold text-navy">{z.nameAr}</span>
+              <span className="font-semibold text-navy dark:text-white">{z.nameAr}</span>
               <LeiBadge lei={z.lei} />
             </div>
             <ProgressBar verified={z.verifiedPct} planned={z.plannedPct} />
@@ -127,10 +134,10 @@ export default function DashboardPage({ params }: { params: { id: string } }) {
       </section>
 
       {/* Earned value: hours consumed vs verified output */}
-      <h2 className="mb-3 text-sm font-semibold text-navy">
+      <h2 className="mb-3 text-sm font-semibold text-navy dark:text-white">
         القيمة المكتسبة — الساعات مقابل الإنجاز ({ev?.period ?? PERIOD})
       </h2>
-      <section className="mb-8 overflow-x-auto rounded-card bg-white p-4 shadow-sm">
+      <section className="mb-8 overflow-x-auto rounded-card bg-white p-4 shadow-sm dark:bg-navy-dark">
         <table className="w-full min-w-[420px] text-sm">
           <thead>
             <tr className="text-navy/50">
@@ -178,7 +185,7 @@ export default function DashboardPage({ params }: { params: { id: string } }) {
       </section>
 
       {/* Safety feed */}
-      <h2 className="mb-3 text-sm font-semibold text-navy">تغذية السلامة</h2>
+      <h2 className="mb-3 text-sm font-semibold text-navy dark:text-white">تغذية السلامة</h2>
       <section className="space-y-2">
         {sos.slice(0, 3).map((s) => (
           <FeedRow
@@ -208,9 +215,9 @@ export default function DashboardPage({ params }: { params: { id: string } }) {
 
 function Kpi({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="rounded-card bg-white p-4 shadow-sm">
+    <div className="rounded-card bg-white p-4 shadow-sm dark:bg-navy-dark">
       <div className="text-xs text-navy/60">{label}</div>
-      <div className="mt-1 text-2xl font-bold tabular-nums text-navy">{value}</div>
+      <div className="mt-1 text-2xl font-bold tabular-nums text-navy dark:text-white">{value}</div>
       {hint ? <div className="mt-0.5 text-xs text-gold">{hint}</div> : null}
     </div>
   );
@@ -248,9 +255,9 @@ function LeiBadge({ lei, compact }: { lei: number | null; compact?: boolean }) {
 
 function FeedRow({ color, title, meta }: { color: string; title: string; meta: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-card bg-white p-3 shadow-sm">
+    <div className="flex items-center gap-3 rounded-card bg-white p-3 shadow-sm dark:bg-navy-dark">
       <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden />
-      <span className="flex-1 truncate text-sm text-navy">{title}</span>
+      <span className="flex-1 truncate text-sm text-navy dark:text-white">{title}</span>
       <span className="shrink-0 text-xs text-navy/50">{meta}</span>
     </div>
   );

@@ -142,6 +142,14 @@ export interface RfiRow {
   answer?: string | null;
   overdue: boolean;
 }
+export interface NotificationRow {
+  id: string;
+  type: string;
+  titleAr: string;
+  bodyAr: string;
+  readAt: string | null;
+  createdAt: string;
+}
 export interface ReportRunRow {
   id: string;
   period: string;
@@ -168,6 +176,12 @@ export const api = {
       `/projects/${id}/documents${search ? `?search=${encodeURIComponent(search)}` : ""}`,
     ),
   rfis: (id: string) => request<RfiRow[]>(`/projects/${id}/rfis`),
+  notifications: (unread?: boolean) =>
+    request<NotificationRow[]>(`/notifications${unread ? "?unread=true" : ""}`),
+  markRead: (id: string) =>
+    request<NotificationRow>(`/notifications/${id}/read`, { method: "POST" }),
+  markAllRead: () =>
+    request<{ updated: number }>("/notifications/read-all", { method: "POST" }),
   reports: (id: string) => request<ReportRunRow[]>(`/projects/${id}/reports`),
   generateReport: (id: string, period: string) =>
     request<ReportRunRow>(`/projects/${id}/reports/monthly?period=${period}`, {

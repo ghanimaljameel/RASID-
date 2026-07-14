@@ -5,6 +5,7 @@ import { ProjectsService } from "../projects/projects.service";
 import { FilesService } from "../files/files.service";
 import { StorageService } from "../storage/storage.service";
 import { NotificationsService } from "../notifications/notifications.service";
+import { EmailService } from "../notifications/email.provider";
 import { ReportBuilder } from "./report.builder";
 import { buildDocx } from "./report.docx";
 import { buildHtml } from "./report.html";
@@ -24,6 +25,7 @@ export class ReportsService {
     private readonly files: FilesService,
     private readonly storage: StorageService,
     private readonly notifications: NotificationsService,
+    private readonly email: EmailService,
     private readonly builder: ReportBuilder,
     @Inject(PDF_CONVERTER) private readonly pdf: PdfConverter,
   ) {}
@@ -81,6 +83,19 @@ export class ReportsService {
       bodyAr: `تقرير ${period} للمشروع ${project.nameAr} متاح الآن.`,
       data: { reportRunId: run.id },
     });
+
+    // Email copy to OWNER_VIEWERs who have an address (spec §2 email adapter).
+    const viewers = await this.prisma.db.user.findMany({
+      where: { orgId: project.orgId, role: Role.OWNER_VIEWER, isActive: true, email: { not: null } },
+      select: { email: true },
+    });
+    for (const v of viewers) {
+      await this.email.send({
+        to: v.email!,
+        subject: `RASID monthly report — ${project.name} ${period}`,
+        text: `The ${period} report for ${project.name} has been generated. Sign in to RASID Owner to download it.`,
+      });
+    }
 
     return run;
   }
