@@ -19,7 +19,7 @@ import { colors, TOUCH } from "../theme";
 export function HomeScreen() {
   const { t } = useTranslation();
   const { token, user, logout } = useAuth();
-  const { enqueue } = useSync();
+  const { enqueue, readMirror } = useSync();
   const [tasks, setTasks] = React.useState<TaskItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [completing, setCompleting] = React.useState<string | null>(null);
@@ -29,11 +29,17 @@ export function HomeScreen() {
     try {
       setTasks(await api.myTasks(token));
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) await logout();
+      if (e instanceof ApiError && e.status === 401) {
+        await logout();
+        return;
+      }
+      // Offline: serve the SQLite mirror populated by sync pulls (spec §9).
+      const cached = await readMirror<TaskItem>("tasks");
+      if (cached.length > 0) setTasks(cached);
     } finally {
       setLoading(false);
     }
-  }, [token, logout]);
+  }, [token, logout, readMirror]);
 
   React.useEffect(() => {
     void load();

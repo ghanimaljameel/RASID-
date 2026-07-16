@@ -154,8 +154,8 @@ interpretation, record it here, and continue.
 - **2026-07-11** — M4 — **Field write path.** Task completion is routed through
   the outbox (optimistic local update + queued op) so it works offline; a global
   sync badge shows synced / N queued / offline. Mirror-backed offline *reads*
-  (SQLite `mirror` table populated by pull) are in place; moving list screens to
-  read from the mirror is an incremental follow-up.
+  (SQLite `mirror` table populated by pull) are in place; the Home task list
+  falls back to the mirror when the API is unreachable (done post-merge).
 
 ## M5 — Permits & safety
 

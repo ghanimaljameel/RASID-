@@ -16,6 +16,8 @@ interface SyncState {
   pending: number;
   enqueue: (op: OutboxOp) => Promise<void>;
   syncNow: () => Promise<void>;
+  /** Read a pulled collection from the local SQLite mirror (offline reads, §9). */
+  readMirror: <T>(collection: string) => Promise<T[]>;
 }
 
 const SyncContext = React.createContext<SyncState | undefined>(undefined);
@@ -75,9 +77,13 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     [runSync],
   );
 
+  const readMirror = React.useCallback(async <T,>(collection: string): Promise<T[]> => {
+    return storeRef.current ? storeRef.current.read<T>(collection) : [];
+  }, []);
+
   const value = React.useMemo<SyncState>(
-    () => ({ badge, pending, enqueue, syncNow: runSync }),
-    [badge, pending, enqueue, runSync],
+    () => ({ badge, pending, enqueue, syncNow: runSync, readMirror }),
+    [badge, pending, enqueue, runSync, readMirror],
   );
 
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
