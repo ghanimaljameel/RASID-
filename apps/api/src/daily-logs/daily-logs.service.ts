@@ -7,6 +7,7 @@ import {
 import { DailyLogStatus, Role, type DailyLog } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ProjectsService } from "../projects/projects.service";
+import { assertZoneInProject } from "../common/zone-access";
 import { FilesService } from "../files/files.service";
 import { WeatherService } from "../weather/weather.service";
 import type { AuthUser } from "../common/auth-user";
@@ -47,7 +48,7 @@ export class DailyLogsService {
     id?: string,
   ) {
     const project = await this.projects.assertAccess(actor, projectId);
-    await this.assertZoneInProject(dto.zoneId, projectId);
+    await assertZoneInProject(this.prisma, dto.zoneId, projectId);
 
     const weather = await this.weather.current(
       dto.lat ?? project.lat,
@@ -209,10 +210,4 @@ export class DailyLogsService {
     }
   }
 
-  private async assertZoneInProject(zoneId: string, projectId: string) {
-    const zone = await this.prisma.db.zone.findUnique({ where: { id: zoneId } });
-    if (!zone || zone.projectId !== projectId) {
-      throw new BadRequestException("Zone does not belong to this project");
-    }
-  }
 }

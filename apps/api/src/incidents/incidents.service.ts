@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { IncidentStatus, IncidentType, type Incident } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ProjectsService } from "../projects/projects.service";
+import { assertZoneInProject } from "../common/zone-access";
 import type { AuthUser } from "../common/auth-user";
 
 export interface CreateIncidentInput {
@@ -21,6 +22,7 @@ export class IncidentsService {
 
   async create(actor: AuthUser, projectId: string, input: CreateIncidentInput) {
     await this.projects.assertAccess(actor, projectId);
+    if (input.zoneId) await assertZoneInProject(this.prisma, input.zoneId, projectId);
     return this.prisma.db.incident.create({
       data: {
         projectId,

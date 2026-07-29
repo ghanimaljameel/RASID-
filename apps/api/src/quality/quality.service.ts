@@ -12,6 +12,7 @@ import {
 } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ProjectsService } from "../projects/projects.service";
+import { assertZoneInProject } from "../common/zone-access";
 import type { AuthUser } from "../common/auth-user";
 
 export interface CreateInspectionInput {
@@ -32,6 +33,7 @@ export class QualityService {
 
   async createInspection(actor: AuthUser, projectId: string, input: CreateInspectionInput) {
     await this.projects.assertAccess(actor, projectId);
+    await assertZoneInProject(this.prisma, input.zoneId, projectId);
     const count = await this.prisma.db.inspection.count({ where: { projectId } });
     return this.prisma.db.inspection.create({
       data: {
@@ -93,6 +95,7 @@ export class QualityService {
     input: { zoneId: string; description: string; severity: Severity; inspectionId?: string },
   ): Promise<Ncr> {
     await this.projects.assertAccess(actor, projectId);
+    await assertZoneInProject(this.prisma, input.zoneId, projectId);
     const count = await this.prisma.db.ncr.count({ where: { projectId } });
     return this.prisma.db.ncr.create({
       data: {

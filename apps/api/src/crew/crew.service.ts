@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import type { CrewMember } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ProjectsService } from "../projects/projects.service";
+import { assertZoneInProject } from "../common/zone-access";
 import type { AuthUser } from "../common/auth-user";
 import { CreateCrewDto, UpdateCrewDto } from "./dto/crew.dto";
 
@@ -14,7 +15,7 @@ export class CrewService {
 
   async create(actor: AuthUser, projectId: string, dto: CreateCrewDto) {
     await this.projects.assertAccess(actor, projectId);
-    if (dto.zoneId) await this.assertZoneInProject(dto.zoneId, projectId);
+    if (dto.zoneId) await assertZoneInProject(this.prisma, dto.zoneId, projectId);
     return this.prisma.db.crewMember.create({ data: { projectId, ...dto } });
   }
 
@@ -35,19 +36,12 @@ export class CrewService {
 
   async update(actor: AuthUser, id: string, dto: UpdateCrewDto) {
     const member = await this.get(actor, id);
-    if (dto.zoneId) await this.assertZoneInProject(dto.zoneId, member.projectId);
+    if (dto.zoneId) await assertZoneInProject(this.prisma, dto.zoneId, member.projectId);
     return this.prisma.db.crewMember.update({ where: { id }, data: dto });
   }
 
   async remove(actor: AuthUser, id: string) {
     await this.get(actor, id);
     return this.prisma.db.crewMember.delete({ where: { id } });
-  }
-
-  private async assertZoneInProject(zoneId: string, projectId: string) {
-    const zone = await this.prisma.db.zone.findUnique({ where: { id: zoneId } });
-    if (!zone || zone.projectId !== projectId) {
-      throw new BadRequestException("Zone does not belong to this project");
-    }
   }
 }

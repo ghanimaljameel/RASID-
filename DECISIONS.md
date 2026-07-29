@@ -335,3 +335,30 @@ interpretation, record it here, and continue.
   a binding swap. Seed adds the §13 harness-observation Arabic voice note
   (`vn-harness`, transcript DONE). Field-side mic recording (expo-av) is
   device-dependent and deferred with the same rationale as FCM device tokens.
+
+## Post-M10 — security hardening
+
+- **2026-07-29** — hardening — **Zone-ownership validation (IDOR fix).** A
+  pre-staging authorization audit found that a client-supplied `zoneId` was only
+  validated against the project in three services (tasks, daily-logs, crew).
+  Observations, permits, incidents, progress, and quality accepted any `zoneId`
+  the caller sent — so an actor with access to project A could tag a resource
+  with a zone (or, for permits/observations, an assignee/fire-watch user) from
+  project B or another org. This was reachable through the REST API **and** the
+  offline sync push (`sync.service` routes `observation.create` through
+  `ObservationsService.raise`). Because the tenant guard (`assertAccess`) only
+  proves the *actor* may write to the project, not that the *referenced ids*
+  belong to it, this was a genuine cross-tenant data-integrity / IDOR gap even
+  though no data leaked out. Fix: consolidated the three duplicated private
+  `assertZoneInProject` copies into `apps/api/src/common/zone-access.ts`
+  (`assertZoneInProject`, `assertUserInOrg`) and applied them at every write
+  that accepts a `zoneId`. Observation zone/assignee checks live in `raise()`,
+  the choke point both the controller and the sync path share, so the offline
+  path is covered too. `voiceNoteId` on observations is left unchecked
+  deliberately: `VoiceNote` is a polymorphic pointer to a file with no
+  project/org column, carries no tenant-scoped data, and validating it cleanly
+  would need a multi-hop owner resolve — logged here rather than papered over.
+  Covered by `common/zone-access.spec.ts` (helper) and
+  `observations.service.spec.ts` (the raise choke point), and verified live:
+  a real zone belonging to a second project is rejected 400 on
+  `POST /projects/:id/observations`, while a same-project zone still creates.

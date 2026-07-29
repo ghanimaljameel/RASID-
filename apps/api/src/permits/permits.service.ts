@@ -13,6 +13,7 @@ import {
 } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ProjectsService } from "../projects/projects.service";
+import { assertZoneInProject, assertUserInOrg } from "../common/zone-access";
 import { AttendanceService } from "../attendance/attendance.service";
 import { ObservationsService } from "../observations/observations.service";
 import { NotificationsService } from "../notifications/notifications.service";
@@ -40,7 +41,11 @@ export class PermitsService {
   ) {}
 
   async request(actor: AuthUser, projectId: string, dto: CreatePermitDto) {
-    await this.projects.assertAccess(actor, projectId);
+    const project = await this.projects.assertAccess(actor, projectId);
+    await assertZoneInProject(this.prisma, dto.zoneId, projectId);
+    if (dto.fireWatchUserId) {
+      await assertUserInOrg(this.prisma, dto.fireWatchUserId, project.orgId);
+    }
     const number = await this.nextNumber(projectId, dto.type);
     const permit = await this.prisma.db.permit.create({
       data: {

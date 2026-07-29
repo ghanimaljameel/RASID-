@@ -6,6 +6,7 @@ import {
 import { ObservationStatus, PermitStatus, Severity } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ProjectsService } from "../projects/projects.service";
+import { assertZoneInProject } from "../common/zone-access";
 import { FilesService } from "../files/files.service";
 import { INSIGHT_PROVIDER, type InsightProvider } from "../insights/insight.types";
 import { PROGRESS_VERIFIER, type ProgressVerifier } from "./progress-verifier";
@@ -25,6 +26,7 @@ export class ProgressService {
 
   async create(actor: AuthUser, projectId: string, dto: CreateProgressDto) {
     await this.projects.assertAccess(actor, projectId);
+    await assertZoneInProject(this.prisma, dto.zoneId, projectId);
     const evidenceIds: string[] = [];
     for (const ev of dto.evidence ?? []) {
       const file = await this.files.register(actor, ev);

@@ -7,6 +7,7 @@ import {
 import { Role, TaskStatus, type Task } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ProjectsService } from "../projects/projects.service";
+import { assertZoneInProject, assertUserInOrg } from "../common/zone-access";
 import type { AuthUser } from "../common/auth-user";
 import { CreateTaskDto, UpdateTaskDto } from "./dto/task.dto";
 
@@ -31,8 +32,8 @@ export class TasksService {
 
   async create(actor: AuthUser, projectId: string, dto: CreateTaskDto) {
     const project = await this.projects.assertAccess(actor, projectId);
-    await this.assertZoneInProject(dto.zoneId, projectId);
-    await this.assertAssigneeInOrg(dto.assigneeId, project.orgId);
+    await assertZoneInProject(this.prisma, dto.zoneId, projectId);
+    await assertUserInOrg(this.prisma, dto.assigneeId, project.orgId);
 
     return this.prisma.db.task.create({
       data: {
@@ -81,8 +82,8 @@ export class TasksService {
   async update(actor: AuthUser, id: string, dto: UpdateTaskDto) {
     const task = await this.get(actor, id);
     const project = await this.projects.assertAccess(actor, task.projectId);
-    if (dto.zoneId) await this.assertZoneInProject(dto.zoneId, task.projectId);
-    if (dto.assigneeId) await this.assertAssigneeInOrg(dto.assigneeId, project.orgId);
+    if (dto.zoneId) await assertZoneInProject(this.prisma, dto.zoneId, task.projectId);
+    if (dto.assigneeId) await assertUserInOrg(this.prisma, dto.assigneeId, project.orgId);
     return this.prisma.db.task.update({
       where: { id },
       data: {
@@ -133,20 +134,4 @@ export class TasksService {
     });
   }
 
-  private async assertZoneInProject(zoneId: string, projectId: string) {
-    const zone = await this.prisma.db.zone.findUnique({ where: { id: zoneId } });
-    if (!zone || zone.projectId !== projectId) {
-      throw new BadRequestException("Zone does not belong to this project");
-    }
-  }
-
-  private async assertAssigneeInOrg(assigneeId: string, orgId: string) {
-    const assignee = await this.prisma.db.user.findUnique({
-      where: { id: assigneeId },
-      select: { orgId: true },
-    });
-    if (!assignee || assignee.orgId !== orgId) {
-      throw new BadRequestException("Assignee must be a user in the project's organization");
-    }
-  }
 }

@@ -7,6 +7,7 @@ import {
 } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ProjectsService } from "../projects/projects.service";
+import { assertZoneInProject, assertUserInOrg } from "../common/zone-access";
 import type { AuthUser } from "../common/auth-user";
 import { CreateObservationDto } from "./dto/observation.dto";
 
@@ -33,6 +34,16 @@ export class ObservationsService {
     projectId: string,
     input: RaiseObservationInput,
   ): Promise<Observation> {
+    // Client-supplied ids (REST + offline sync push) must belong to the
+    // project — otherwise a caller could tag another tenant's zone/user.
+    await assertZoneInProject(this.prisma, input.zoneId, projectId);
+    if (input.assignedToId) {
+      const project = await this.prisma.db.project.findUniqueOrThrow({
+        where: { id: projectId },
+        select: { orgId: true },
+      });
+      await assertUserInOrg(this.prisma, input.assignedToId, project.orgId);
+    }
     const number = await this.nextNumber(projectId);
     return this.prisma.db.observation.create({
       data: {
