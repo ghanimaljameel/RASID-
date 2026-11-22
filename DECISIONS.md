@@ -335,3 +335,86 @@ interpretation, record it here, and continue.
   a binding swap. Seed adds the §13 harness-observation Arabic voice note
   (`vn-harness`, transcript DONE). Field-side mic recording (expo-av) is
   device-dependent and deferred with the same rationale as FCM device tokens.
+
+## i-BoQ — integrated bill-of-quantities repository
+
+Implements Martínez-Rojas, Marín & Vila, *An intelligent system for the
+acquisition and management of information from bill of quantities in building
+projects*, Expert Systems with Applications 63 (2016) 284–294, as a RASID
+module: `apps/api/src/boq` (engine + API) and `apps/owner/app/boq` (UI).
+
+- **2026-11-22** — i-BoQ — **Three modules, as in the paper.** Acquisition
+  (import + classify), edition (validate/correct with a colour scale),
+  retrieval (cross-project query, aggregates, export). The engine
+  (`src/boq/engine`) is framework-free TypeScript so it is unit-testable and
+  reusable by the seed and CLI.
+- **2026-11-22** — i-BoQ — **Reference structure** = paper Fig. 4: project (L1)
+  → chapter (L2) → sub-chapter (L3) → work description (L4). Chapters C02–C15
+  are the paper's expert-panel chapters; C01 and C16–C19 (preliminaries,
+  safety, waste, testing, external works) complete it for Iraqi BoQs. 19
+  chapters / 61 sub-chapters, names in English and Arabic. Code constant, not a
+  DB table: a per-org editable structure is a later step.
+- **2026-11-22** — i-BoQ — **Classifier follows §4.2.1.** Terms → I_f
+  (frequency), I_p = 1 − i/k (position), I_e (expert keywords, strong 1 / weak
+  0.5, sub-chapter vocabulary counts 0.8 for its chapter) → I_δ = OWA[0.5, 0.4,
+  0.1] (the paper's vector; reproduces its 0.90 travertine example) → node score
+  = OWA[0.5, 0.25, 0.15, 0.1] over terms → best chapter, then best sub-chapter
+  inside it. Choices the paper leaves open:
+  - I_f is the geometric mean of *typicality* p(t|n)/max_s p(t|s) and
+    *exclusivity* p(t|n)/Σ_s p(t|s) over the siblings — 1 for a term exclusive
+    to the node, 1/√k for one spread evenly over k siblings.
+  - A term with I_f = I_e = 0 for a node contributes 0 to it: position alone is
+    not evidence.
+  - OWA weights are truncated and renormalised when a description has fewer
+    terms than weights, so scores are comparable across description lengths.
+  - Extension: the item's original headings in the source BoQ are appended as
+    context terms with I_p = 0.25 (helps "Concrete" under "Foundations").
+- **2026-11-22** — i-BoQ — **Colour scale.** reliability = s1 · (0.5 + 0.5 ·
+  min(1, relMargin/0.5)), relMargin = (s1 − s2)/s1, combined over both levels
+  (chapter weighs more). Five bands, deliberately cautious as the paper asks.
+  On the held-out set green (5) placements are 97 % right, yellow (3) 50 %.
+- **2026-11-22** — i-BoQ — **Learning stage.** No public labelled BoQ corpus
+  exists, so `seed-corpus.ts` holds 239 hand-written English/Arabic work
+  descriptions covering every sub-chapter. Per org, validated placements are
+  added on top (`BoqTrainingSample`): every correction, and confirmations of
+  placements at colour ≤ 3. Bulk "confirm all green" adds no samples (it would
+  only reinforce what the model already believes). This is the paper's first
+  future-work item ("incorporate feedback from users").
+- **2026-11-22** — i-BoQ — **Accuracy** (`pnpm --filter @rasid/api boq:eval`):
+  91.0 % chapter / 88.1 % sub-chapter on 67 held-out descriptions (paper: 92.4 /
+  91.1 on 50 real projects). The held-out set is small and self-written, so
+  treat this as a regression guard, not a published result; the edition module
+  measures real accuracy per document on validated items (Table 2 style).
+  Vocabulary was **not** tuned against the held-out misses.
+- **2026-11-22** — i-BoQ — **Import, layout-agnostic.** Excel (.xlsx via
+  exceljs), CSV/TSV (own RFC-4180 parser, delimiter sniffing) and XML
+  (fast-xml-parser). Tables: header row found by EN/AR/ES role synonyms;
+  without a header, columns are inferred from content (longest text =
+  description, unit vocabulary, numeric triple with qty·rate ≈ amount). Rows are
+  items / headings / totals (skipped) / continuations; split descriptions are
+  re-joined; the source hierarchy comes from codes (2 → 2.1 → 2.1.3), bold,
+  indent, CAPITALS, "Bill No."/"الباب", and row order. XML: an item is any
+  element with a description-like field plus a quantity/unit/price-like field
+  (attribute or child, however deeply wrapped — GAEB DA XML works unmodified).
+  A user-supplied **schema** (the paper's "schemata": header row, column
+  letters, XML item tag/fields) overrides detection. Legacy .xls is rejected
+  with a "save as .xlsx" message. Numbers: 1,234.5 / 1.234,5 / Arabic-Indic
+  digits with ٬ ٫ / currency affixes.
+- **2026-11-22** — i-BoQ — **Uploads are base64 JSON** (15 MB file cap, JSON
+  body limit raised to 25 MB) — same request helper as the rest of the owner
+  app, no multipart plumbing. Preview endpoint reads + classifies without
+  saving so users can check the detected layout first.
+- **2026-11-22** — i-BoQ — **Retrieval.** `searchText` stores the normalised
+  description (Arabic letter forms folded) so "الارضيات" finds "الأرضيات".
+  Aggregates are also grouped **by unit** — an average rate across m², m³ and
+  No. is meaningless. Exports (CSV/XLSX/XML) lay items out in the reference
+  structure; CSV cells are neutralised against formula injection; an XLSX
+  export re-imports cleanly.
+- **2026-11-22** — i-BoQ — **Model cache** is per API instance, per org, with a
+  10-minute TTL and invalidation on new samples. With several API replicas a
+  correction reaches the other replicas within the TTL — acceptable for a
+  classifier; move to a shared cache if it ever matters.
+- **2026-11-22** — i-BoQ — **Roles.** Read/search: any org member (tenant
+  scoped, SUPER_ADMIN all). Import/edit/delete: PROJECT_MANAGER, SITE_ENGINEER,
+  ORG_ADMIN. Seed adds five demo BoQs in five layouts; smoke suite gained an
+  i-BoQ section.

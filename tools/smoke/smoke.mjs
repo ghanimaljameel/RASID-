@@ -120,5 +120,37 @@ console.log("notifications");
 const notifs = await call("/notifications", { token: foreman });
 ok("notification center lists rows", Array.isArray(notifs.json));
 
+// ---- 9. i-BoQ ----
+console.log("i-BoQ");
+const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
+const csvBoq = [
+  "Item;Description;Unit;Qty;Rate",
+  "1;EARTHWORKS;;;",
+  "1.1;Excavation for foundations in any kind of soil;m3;120;9000",
+  "1.2;Backfilling with selected material compacted in layers;m3;80;7000",
+  "2;FINISHES;;;",
+  "2.1;Porcelain floor tiles 60x60 cm on adhesive;m2;300;32000",
+  "2.2;تبليط الأرضيات بالمرمر سمك 2 سم;م2;150;45000",
+].join("\n");
+const xmlBoq = `<boq><group title="Roof"><item><desc>Bituminous waterproofing membrane two layers</desc><qty>200</qty><unit>m2</unit><rate>15</rate></item></group></boq>`;
+const viewerBoq = await call("/projects/proj-p2/boq/preview", { method: "POST", token: hse, body: { fileName: "x.csv", contentBase64: b64(csvBoq) } });
+ok("BoQ import is editor-only", viewerBoq.status === 403);
+const csvDoc = await call("/projects/proj-p2/boq", { method: "POST", token: owner, body: { fileName: "smoke.csv", contentBase64: b64(csvBoq) } });
+const csvCodes = (csvDoc.json?.chapters ?? []).map((c) => c.code).join(",");
+ok("CSV BoQ imported + classified", csvDoc.status === 201 && csvDoc.json?.itemCount === 4 && csvCodes === "C02,C10", csvCodes);
+const xmlDoc = await call("/projects/proj-p2/boq", { method: "POST", token: owner, body: { fileName: "smoke.xml", contentBase64: b64(xmlBoq) } });
+ok("XML BoQ imported + classified", xmlDoc.status === 201 && xmlDoc.json?.chapters?.[0]?.subchapters?.[0]?.code === "C09.01");
+const badBoq = await call("/projects/proj-p2/boq", { method: "POST", token: owner, body: { fileName: "x.csv", contentBase64: b64("nothing") } });
+ok("unreadable BoQ → 400", badBoq.status === 400);
+const boqItems = await call(`/boq/documents/${csvDoc.json?.id}/items`, { token: owner });
+const moved = await call(`/boq/items/${boqItems.json?.[0]?.id}`, { method: "PATCH", token: owner, body: { chapterCode: "C02", subchapterCode: "C02.03" } });
+ok("correction recorded", moved.json?.status === "CORRECTED" && moved.json?.autoSubchapterCode !== "C02.03");
+const boqSearch = await call(`/boq/search?q=${encodeURIComponent("الارضيات")}&chapter=C10`, { token: owner });
+ok("Arabic search over the repository", boqSearch.json?.total >= 1 && boqSearch.json?.stats?.byUnit?.length >= 1);
+const exp = await fetch(`${BASE}/boq/documents/${csvDoc.json?.id}/export?format=xml`, { headers: { Authorization: `Bearer ${owner}` } });
+ok("export in the reference structure", exp.status === 200 && (await exp.text()).includes('<chapter code="C02"'));
+await call(`/boq/documents/${csvDoc.json?.id}`, { method: "DELETE", token: owner });
+await call(`/boq/documents/${xmlDoc.json?.id}`, { method: "DELETE", token: owner });
+
 console.log(failures === 0 ? "\nSMOKE_PASS" : `\nSMOKE_FAIL (${failures})`);
 process.exit(failures === 0 ? 0 : 1);

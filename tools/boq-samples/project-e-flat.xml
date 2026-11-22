@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<estimate project="Villa 12">
+  <section title="External works">
+    <line ref="E1" uom="m2" quantity="300" price="18">Interlocking concrete paving blocks 80 mm</line>
+    <line ref="E2" uom="m" quantity="140" price="9.5">Precast concrete kerbs 15x30 cm</line>
+  </section>
+  <section title="Joinery">
+    <line ref="J1" uom="No" quantity="14" price="260">Flush timber door with frame and architraves</line>
+    <line ref="J2" uom="m" quantity="9" price="410">Kitchen cabinets with granite worktop</line>
+  </section>
+</estimate>

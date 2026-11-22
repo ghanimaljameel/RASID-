@@ -38,6 +38,17 @@ export default function OverviewPage() {
         </button>
       </header>
 
+      <Link
+        href="/boq"
+        className="mb-6 flex items-center justify-between rounded-card bg-navy p-4 text-white shadow-sm"
+      >
+        <div>
+          <div className="font-semibold">جداول الكميات — i-BoQ</div>
+          <div className="text-xs text-white/70">استيراد وتصنيف وبحث موحّد في جداول كميات كل المشاريع</div>
+        </div>
+        <span className="text-sm text-gold">فتح ←</span>
+      </Link>
+
       <h2 className="mb-3 text-sm font-semibold text-navy">المشاريع</h2>
       <ul className="space-y-2">
         {projects.map((p) => (

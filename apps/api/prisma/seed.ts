@@ -27,6 +27,10 @@ import {
   SosStatus,
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { BoqClassifier } from "../src/boq/engine/classifier";
+import { importBoq } from "../src/boq/engine/importers";
+import * as boqSamples from "../src/boq/engine/samples";
+import { normalizeText } from "../src/boq/engine/text";
 
 const prisma = new PrismaClient();
 const hash = (s: string) => bcrypt.hash(s, 10);
@@ -491,8 +495,67 @@ async function main() {
     }
   }
 
+  // ---- i-BoQ: five BoQs in five different layouts, classified ----
+  const boqOwner = await prisma.user.findFirstOrThrow({ where: { email: "owner@karbala.iq" } });
+  const clf = BoqClassifier.withSeedCorpus();
+  const boqFiles: Array<[string, string, () => Promise<Buffer> | Buffer]> = [
+    ["boq-demo-a", "Package 2 — main BoQ.xlsx", boqSamples.sampleEnglishXlsx],
+    ["boq-demo-b", "مدرسة ابتدائية 18 صف.xlsx", boqSamples.sampleArabicXlsx],
+    ["boq-demo-c", "Detached house DH-0215.csv", boqSamples.sampleHeaderlessCsv],
+    ["boq-demo-d", "Hospital extension (GAEB).xml", boqSamples.sampleGaebXml],
+    ["boq-demo-e", "Villa 12 estimate.xml", boqSamples.sampleFlatXml],
+  ];
+  for (const [id, fileName, make] of boqFiles) {
+    if (await prisma.boqDocument.findUnique({ where: { id } })) continue;
+    const res = await importBoq(fileName, await make());
+    await prisma.boqDocument.create({
+      data: {
+        id,
+        orgId: karbala.id,
+        projectId: project.id,
+        name: fileName.replace(/\.[^.]+$/, ""),
+        fileName,
+        format: res.format,
+        layout: res.layout as object,
+        warnings: res.warnings,
+        itemCount: res.items.length,
+        totalAmount: Math.round(res.items.reduce((t, it) => t + (it.amount ?? 0), 0) * 100) / 100,
+        uploadedById: boqOwner.id,
+      },
+    });
+    await prisma.boqItem.createMany({
+      data: res.items.map((it, i) => {
+        const c = clf.classify(it.description, it.path);
+        return {
+          orgId: karbala.id,
+          projectId: project.id,
+          documentId: id,
+          seq: i + 1,
+          code: it.code ?? null,
+          description: it.description,
+          searchText: normalizeText(it.description),
+          unit: it.unit ?? null,
+          quantity: it.quantity ?? null,
+          rate: it.rate ?? null,
+          amount: it.amount ?? null,
+          sourcePath: it.path,
+          sourceRef: it.sourceRef,
+          chapterCode: c.chapterCode,
+          subchapterCode: c.subchapterCode,
+          autoChapterCode: c.chapterCode,
+          autoSubchapterCode: c.subchapterCode,
+          chapterScore: c.chapterScore,
+          subchapterScore: c.subchapterScore,
+          reliability: c.reliability,
+          confidence: c.confidence,
+          candidates: { chapters: c.chapterCandidates, subchapters: c.subchapterCandidates, explanation: c.explanation } as object,
+        };
+      }),
+    });
+  }
+
   console.log(
-    "[seed:demo] ready: Package 2 + earned-value, HW-118, SOS, 41 obs, 58 inspections (6 NCRs), 214 docs, 3 overdue RFIs.",
+    "[seed:demo] ready: Package 2 + earned-value, HW-118, SOS, 41 obs, 58 inspections (6 NCRs), 214 docs, 3 overdue RFIs, 5 i-BoQ documents.",
   );
 }
 

@@ -72,6 +72,9 @@ export default function DashboardPage({ params }: { params: { id: string } }) {
           <Link href={`/projects/${id}/reports`} className="text-sm text-gold">
             التقارير
           </Link>
+          <Link href="/boq" className="text-sm text-gold">
+            جداول الكميات
+          </Link>
           <Link href={`/projects/${id}/documents`} className="text-sm text-gold">
             المستندات
           </Link>

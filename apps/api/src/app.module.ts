@@ -30,6 +30,7 @@ import { ReportsModule } from "./reports/reports.module";
 import { QualityModule } from "./quality/quality.module";
 import { VoiceNotesModule } from "./voice-notes/voice-notes.module";
 import { IngestModule } from "./ingest/ingest.module";
+import { BoqModule } from "./boq/boq.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 import { RequestContextInterceptor } from "./common/interceptors/request-context.interceptor";
@@ -66,6 +67,7 @@ import { RequestContextInterceptor } from "./common/interceptors/request-context
     QualityModule,
     VoiceNotesModule,
     IngestModule,
+    BoqModule,
     SyncModule,
   ],
   providers: [

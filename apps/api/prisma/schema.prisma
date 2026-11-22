@@ -176,6 +176,20 @@ enum RfiStatus {
   CLOSED
 }
 
+enum BoqFormat {
+  EXCEL
+  CSV
+  XML
+}
+
+/// AUTO = placed by the classifier; CONFIRMED = a user accepted it;
+/// CORRECTED = a user moved it (the correction feeds the classifier).
+enum BoqItemStatus {
+  AUTO
+  CONFIRMED
+  CORRECTED
+}
+
 enum WearableEventType {
   HEARTBEAT
   SOS
@@ -242,24 +256,25 @@ model Project {
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  org           Org             @relation(fields: [orgId], references: [id])
-  zones         Zone[]
-  crew          CrewMember[]
-  attendance    Attendance[]
-  tasks         Task[]
-  dailyLogs     DailyLog[]
-  permits       Permit[]
-  observations  Observation[]
-  incidents     Incident[]
-  sosAlerts     SosAlert[]
-  inspections   Inspection[]
-  ncrs          Ncr[]
-  progress      ProgressEntry[]
-  documents      Document[]
+  org             Org              @relation(fields: [orgId], references: [id])
+  zones           Zone[]
+  crew            CrewMember[]
+  attendance      Attendance[]
+  tasks           Task[]
+  dailyLogs       DailyLog[]
+  permits         Permit[]
+  observations    Observation[]
+  incidents       Incident[]
+  sosAlerts       SosAlert[]
+  inspections     Inspection[]
+  ncrs            Ncr[]
+  progress        ProgressEntry[]
+  documents       Document[]
   documentFolders DocumentFolder[]
-  rfis          Rfi[]
-  reportRuns    ReportRun[]
-  wearableEvents WearableEvent[]
+  rfis            Rfi[]
+  reportRuns      ReportRun[]
+  wearableEvents  WearableEvent[]
+  boqDocuments    BoqDocument[]
 
   @@unique([orgId, code])
   @@index([orgId])
@@ -267,14 +282,14 @@ model Project {
 }
 
 model Zone {
-  id                   String  @id @default(uuid())
+  id                   String   @id @default(uuid())
   projectId            String
   name                 String
   nameAr               String
   description          String?
-  sortOrder            Int     @default(0)
+  sortOrder            Int      @default(0)
   plannedProgressCurve Json?
-  updatedAt            DateTime @updatedAt @default(now())
+  updatedAt            DateTime @default(now()) @updatedAt
 
   project Project @relation(fields: [projectId], references: [id])
   tasks   Task[]
@@ -288,14 +303,14 @@ model Zone {
 // ---------------------------------------------------------------------------
 
 model CrewMember {
-  id        String  @id @default(uuid())
+  id        String   @id @default(uuid())
   projectId String
   zoneId    String?
   fullName  String
   trade     String
   badgeNo   String?
   dailyRate Decimal? @db.Decimal(12, 2)
-  updatedAt DateTime @updatedAt @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   project Project @relation(fields: [projectId], references: [id])
 
@@ -338,7 +353,7 @@ model Task {
   completedAt  DateTime?
   verifiedById String?
   createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt @default(now())
+  updatedAt    DateTime     @default(now()) @updatedAt
 
   project Project @relation(fields: [projectId], references: [id])
   zone    Zone    @relation(fields: [zoneId], references: [id])
@@ -354,23 +369,23 @@ model Task {
 // ---------------------------------------------------------------------------
 
 model DailyLog {
-  id            String         @id @default(uuid())
-  projectId     String
-  zoneId        String
-  foremanId     String
-  date          DateTime       @db.Date
-  headcount     Int
-  workDone      String?
-  workDoneAr    String?
-  weather       Json?
-  status        DailyLogStatus @default(DRAFT)
-  approvedById  String?
-  returnReason  String?
-  submittedAt   DateTime?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt @default(now())
+  id           String         @id @default(uuid())
+  projectId    String
+  zoneId       String
+  foremanId    String
+  date         DateTime       @db.Date
+  headcount    Int
+  workDone     String?
+  workDoneAr   String?
+  weather      Json?
+  status       DailyLogStatus @default(DRAFT)
+  approvedById String?
+  returnReason String?
+  submittedAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @default(now()) @updatedAt
 
-  project Project        @relation(fields: [projectId], references: [id])
+  project Project         @relation(fields: [projectId], references: [id])
   photos  DailyLogPhoto[]
 
   @@index([projectId, date])
@@ -496,13 +511,13 @@ model Incident {
 }
 
 model SosAlert {
-  id            String    @id @default(uuid())
-  projectId     String
-  zoneId        String?
-  raisedById    String
-  raisedAt      DateTime  @default(now())
-  lat           Float?
-  lng           Float?
+  id              String    @id @default(uuid())
+  projectId       String
+  zoneId          String?
+  raisedById      String
+  raisedAt        DateTime  @default(now())
+  lat             Float?
+  lng             Float?
   status          SosStatus @default(ACTIVE)
   respondedAt     DateTime?
   resolvedAt      DateTime?
@@ -568,17 +583,17 @@ model Ncr {
 // ---------------------------------------------------------------------------
 
 model ProgressEntry {
-  id              String         @id @default(uuid())
-  projectId       String
-  zoneId          String
-  date            DateTime       @db.Date
-  plannedPct      Float
-  verifiedPct     Float
-  method          ProgressMethod @default(MANUAL)
-  enteredById     String
+  id               String         @id @default(uuid())
+  projectId        String
+  zoneId           String
+  date             DateTime       @db.Date
+  plannedPct       Float
+  verifiedPct      Float
+  method           ProgressMethod @default(MANUAL)
+  enteredById      String
   evidencePhotoIds Json?
-  note            String?
-  createdAt       DateTime       @default(now())
+  note             String?
+  createdAt        DateTime       @default(now())
 
   project Project @relation(fields: [projectId], references: [id])
 
@@ -619,7 +634,7 @@ model Document {
   status           DocumentStatus   @default(DRAFT)
   createdById      String
   createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt @default(now())
+  updatedAt        DateTime         @default(now()) @updatedAt
 
   project      Project           @relation(fields: [projectId], references: [id])
   folder       DocumentFolder?   @relation(fields: [folderId], references: [id])
@@ -701,17 +716,17 @@ model File {
 }
 
 model Notification {
-  id       String    @id @default(uuid())
-  userId   String
-  type     String
-  title    String
-  titleAr  String
-  body     String
-  bodyAr   String
-  data     Json?
-  readAt   DateTime?
-  sentPush Boolean   @default(false)
-  createdAt DateTime @default(now())
+  id        String    @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  titleAr   String
+  body      String
+  bodyAr    String
+  data      Json?
+  readAt    DateTime?
+  sentPush  Boolean   @default(false)
+  createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id])
 
@@ -768,15 +783,15 @@ model SyncCursor {
 // Each pushed outbox op is applied at most once per user; a re-push returns the
 // stored result.
 model SyncOp {
-  id        String   @id @default(uuid())
-  userId    String
-  opId      String
-  entity    String
-  action    String
-  status    String // applied | duplicate | conflict | error
-  entityId  String?
-  result    Json?
-  at        DateTime @default(now())
+  id       String   @id @default(uuid())
+  userId   String
+  opId     String
+  entity   String
+  action   String
+  status   String // applied | duplicate | conflict | error
+  entityId String?
+  result   Json?
+  at       DateTime @default(now())
 
   @@unique([userId, opId])
   @@map("sync_ops")
@@ -798,4 +813,91 @@ model WearableEvent {
 
   @@index([projectId, ts])
   @@map("wearable_events")
+}
+
+// ---------------------------------------------------------------------------
+// i-BoQ — integrated bill-of-quantities repository (Martínez-Rojas et al.,
+// Expert Systems with Applications 63 (2016) 284–294). Every imported BoQ's
+// work descriptions are placed in one reference structure (chapter →
+// sub-chapter) whatever their original layout and wording.
+// ---------------------------------------------------------------------------
+
+model BoqDocument {
+  id           String    @id @default(uuid())
+  orgId        String
+  projectId    String
+  name         String
+  fileName     String
+  format       BoqFormat
+  /// Detected (or schema-given) layout: header row, column map, XML tags.
+  layout       Json
+  warnings     String[]
+  itemCount    Int       @default(0)
+  totalAmount  Float     @default(0)
+  uploadedById String
+  createdAt    DateTime  @default(now())
+
+  project Project   @relation(fields: [projectId], references: [id])
+  items   BoqItem[]
+
+  @@index([orgId])
+  @@index([projectId])
+  @@map("boq_documents")
+}
+
+model BoqItem {
+  id                 String        @id @default(uuid())
+  orgId              String
+  projectId          String
+  documentId         String
+  seq                Int
+  code               String?
+  description        String
+  /// Normalised description (Arabic letter forms folded, accents stripped) for search.
+  searchText         String
+  unit               String?
+  quantity           Float?
+  rate               Float?
+  amount             Float?
+  /// Titles of the item's parents in the source BoQ — its original location.
+  sourcePath         String[]
+  sourceRef          String?
+  chapterCode        String?
+  subchapterCode     String?
+  /// The classifier's own placement, kept after corrections to measure accuracy.
+  autoChapterCode    String?
+  autoSubchapterCode String?
+  chapterScore       Float         @default(0)
+  subchapterScore    Float         @default(0)
+  reliability        Float         @default(0)
+  /// 1 (red, check) … 5 (green, reliable).
+  confidence         Int           @default(1)
+  /// Top candidates per level + per-term importances (explanation).
+  candidates         Json
+  status             BoqItemStatus @default(AUTO)
+  validatedById      String?
+  validatedAt        DateTime?
+  createdAt          DateTime      @default(now())
+
+  document BoqDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, seq])
+  @@index([orgId, chapterCode, subchapterCode])
+  @@index([orgId, status])
+  @@map("boq_items")
+}
+
+/// Validated placements learnt by the classifier, per organisation.
+model BoqTrainingSample {
+  id             String   @id @default(uuid())
+  orgId          String
+  text           String
+  chapterCode    String
+  subchapterCode String
+  sourceItemId   String?  @unique
+  createdById    String
+  createdAt      DateTime @default(now())
+
+  @@index([orgId])
+  @@map("boq_training_samples")
 }

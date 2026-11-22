@@ -25,6 +25,34 @@ infra/     docker-compose + deploy runbook
 seed/      demo data seed scripts
 ```
 
+## i-BoQ — bills of quantities
+
+An implementation of *i-BoQ* (Martínez-Rojas, Marín & Vila, Expert Systems
+with Applications 63, 2016) inside RASID. Owner dashboard → **جداول الكميات**
+(`/boq`).
+
+- **Acquisition:** upload a BoQ as `.xlsx`, `.csv` or `.xml` in any layout
+  or language (English and Arabic, with Spanish keywords too). The layout is
+  detected automatically, or you give a schema (header row, column letters, XML
+  item tag). Every work item is classified into one reference structure:
+  project → chapter → sub-chapter → item.
+- **Edition:** chapters and sub-chapters with totals; each item is coloured
+  from red to green by how reliable its placement is; move or confirm it in one
+  click; "why?" shows the I_f / I_p / I_e / OWA breakdown. Corrections retrain
+  the classifier for your organisation.
+- **Retrieval:** search every project's items by text, chapter, unit, quantity
+  and rate, with rate statistics per unit; export to XLSX, CSV or XML.
+
+```bash
+pnpm --filter @rasid/api boq:eval      # classifier accuracy on the held-out set
+pnpm --filter @rasid/api boq:samples   # write 5 sample BoQs to tools/boq-samples/
+```
+
+API: `POST /projects/:id/boq/preview`, `POST /projects/:id/boq`,
+`GET /boq/documents/:id`, `PATCH /boq/items/:id`, `GET /boq/search`,
+`GET /boq/documents/:id/export?format=xlsx|csv|xml` (all under `/api/v1`, see
+`/api/docs`). Design notes: [`DECISIONS.md`](./DECISIONS.md#i-boq--integrated-bill-of-quantities-repository).
+
 ## Prerequisites
 
 - Node **>= 22**, pnpm **>= 10**

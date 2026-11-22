@@ -1,11 +1,14 @@
 import "reflect-metadata";
 import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // BoQ uploads arrive base64-encoded in JSON (i-BoQ, max 15 MB file).
+  app.useBodyParser("json", { limit: "25mb" });
 
   app.setGlobalPrefix("api/v1");
   app.useGlobalPipes(
