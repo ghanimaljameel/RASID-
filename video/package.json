@@ -1,0 +1,22 @@
+{
+  "name": "rasid-video",
+  "private": true,
+  "description": "RASID promo videos built with Remotion",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render RasidReel out/rasid-reel.mp4",
+    "still": "remotion still RasidReel out/thumb.png --frame=330",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.547",
+    "@remotion/transitions": "4.0.547",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.547"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.8",
+    "typescript": "5.8.3"
+  }
+}
