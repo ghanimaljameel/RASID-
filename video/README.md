@@ -28,3 +28,21 @@ On machines that can't download Remotion's Chrome (sandboxed/offline), point it 
 Scene lengths and transitions: `src/RasidReel.tsx`. Brand colours mirror `packages/ui/src/tokens.ts`.
 Fonts (Noto Kufi Arabic, Noto Sans Arabic — SIL OFL) are bundled in `public/fonts`.
 Dashboard numbers are demo data.
+
+## CarReverseEngineering — 30s, 1080×1920 vertical 3D reel (Iraqi Arabic)
+
+How a car gets manufactured through reverse engineering: laser scan, then point cloud, then CAD wireframe, then
+exploded parts, then stamping press, then robot welding, then paint, then drive-out. Real 3D via `@remotion/three` (three.js).
+The car is an original sedan built from code in `src/car/parts.ts`. It is not modelled on a real brand.
+
+```bash
+npm run render:car                     # uses the GPU (--gl=angle)
+npx remotion render CarReverseEngineering out/car.mp4 --gl=swangle   # no GPU (software WebGL)
+```
+
+| File | What |
+|------|------|
+| `src/car/timeline.ts` | frame plan for each stage (edit timings here) |
+| `src/car/parts.ts` | car parts, exploded offsets, assembly order, colours |
+| `src/car/Scene3D.tsx` | camera path, scanner, point cloud, press, robots, paint mist |
+| `src/car/CarReel.tsx` | Iraqi captions + step tracker overlay |

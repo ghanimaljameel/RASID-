@@ -1,22 +1,27 @@
 {
   "name": "rasid-video",
   "private": true,
-  "description": "RASID promo videos built with Remotion",
+  "description": "RASID promo videos and 3D reels built with Remotion",
   "scripts": {
     "studio": "remotion studio",
     "render": "remotion render RasidReel out/rasid-reel.mp4",
     "still": "remotion still RasidReel out/thumb.png --frame=330",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "render:car": "remotion render CarReverseEngineering out/car-reverse-engineering.mp4 --gl=angle"
   },
   "dependencies": {
+    "@react-three/fiber": "^9.2.0",
     "@remotion/cli": "4.0.547",
+    "@remotion/three": "^4.0.547",
     "@remotion/transitions": "4.0.547",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "remotion": "4.0.547"
+    "remotion": "4.0.547",
+    "three": "^0.178.0"
   },
   "devDependencies": {
     "@types/react": "19.1.8",
+    "@types/three": "^0.178.1",
     "typescript": "5.8.3"
   }
 }
